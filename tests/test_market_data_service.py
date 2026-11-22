@@ -80,3 +80,40 @@ def test_service_does_not_save_invalid_data(tmp_path) -> None:
         service.fetch_and_store("XAUUSD")
 
     assert not (tmp_path / "XAUUSD.csv").exists()
+
+
+def test_repeat_requests_are_served_from_cache(tmp_path) -> None:
+    provider = FakeProvider(valid_data())
+    now = [1000.0]
+    service = MarketDataService(
+        provider=provider,
+        store=LocalMarketStore(tmp_path),
+        cache_ttl_seconds=300,
+        clock=lambda: now[0],
+    )
+
+    first = service.fetch_and_store("XAUUSD")
+    first.loc[first.index[0], "Close"] = -1.0  # callers get copies
+    second = service.fetch_and_store("XAUUSD")
+
+    assert provider.calls == 1
+    assert second["Close"].iloc[0] == 103.0
+
+    service.fetch_and_store("XAUUSD", period="6mo")
+    assert provider.calls == 2
+
+    now[0] += 301
+    service.fetch_and_store("XAUUSD")
+    assert provider.calls == 3
+
+
+def test_cache_can_be_disabled(tmp_path) -> None:
+    provider = FakeProvider(valid_data())
+    service = MarketDataService(
+        provider=provider, store=LocalMarketStore(tmp_path), cache_ttl_seconds=0
+    )
+
+    service.fetch_and_store("XAUUSD")
+    service.fetch_and_store("XAUUSD")
+
+    assert provider.calls == 2
