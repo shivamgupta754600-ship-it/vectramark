@@ -1,0 +1,268 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>VectraMark Dashboard</title>
+<style>
+:root {
+  --bg: #f6f7f9; --panel: #ffffff; --text: #1b1f24; --muted: #5d6673;
+  --border: #e2e5ea; --accent: #2f5fd0; --bull: #1a7f4b; --bear: #c0392b;
+  --neutral: #7a6a1c; --warn-bg: #fff6df; --warn-border: #e8c766;
+  --zone-s: rgba(26,127,75,.12); --zone-r: rgba(192,57,43,.12);
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #0f1216; --panel: #171b21; --text: #e6e9ee; --muted: #98a2b0;
+    --border: #262c35; --accent: #7aa2ff; --bull: #4cc38a; --bear: #ff7a6b;
+    --neutral: #d9c25a; --warn-bg: #2a2410; --warn-border: #6b5a1d;
+    --zone-s: rgba(76,195,138,.14); --zone-r: rgba(255,122,107,.14);
+  }
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--text);
+  font: 14px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+header { display: flex; flex-wrap: wrap; gap: 12px; align-items: center;
+  justify-content: space-between; padding: 16px; border-bottom: 1px solid var(--border);
+  background: var(--panel); }
+h1 { font-size: 18px; margin: 0; letter-spacing: .2px; }
+h1 span { color: var(--muted); font-weight: 400; font-size: 13px; margin-left: 8px; }
+.tabs { display: flex; flex-wrap: wrap; gap: 6px; }
+.tabs button, .ctrl select, .ctrl button { border: 1px solid var(--border); background: var(--bg);
+  color: var(--text); padding: 6px 12px; border-radius: 8px; cursor: pointer; font: inherit; }
+.tabs button.active { background: var(--accent); border-color: var(--accent); color: #fff; }
+main { max-width: 1200px; margin: 0 auto; padding: 16px; display: grid; gap: 16px;
+  grid-template-columns: repeat(12, 1fr); }
+.card { background: var(--panel); border: 1px solid var(--border); border-radius: 12px;
+  padding: 16px; grid-column: span 12; min-width: 0; }
+.card h2 { font-size: 13px; text-transform: uppercase; letter-spacing: .6px;
+  color: var(--muted); margin: 0 0 12px; font-weight: 600; }
+@media (min-width: 900px) {
+  .w8 { grid-column: span 8; } .w4 { grid-column: span 4; } .w6 { grid-column: span 6; }
+}
+.ctrl { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.big { font-size: 28px; font-weight: 700; }
+.pill { display: inline-block; padding: 2px 10px; border-radius: 999px; font-size: 12px;
+  font-weight: 600; border: 1px solid currentColor; }
+.bullish { color: var(--bull); } .bearish { color: var(--bear); } .neutral { color: var(--neutral); }
+.muted { color: var(--muted); }
+.row { display: flex; justify-content: space-between; gap: 8px; padding: 6px 0;
+  border-bottom: 1px solid var(--border); }
+.row:last-child { border-bottom: 0; }
+.banner { background: var(--warn-bg); border: 1px solid var(--warn-border); border-radius: 10px;
+  padding: 10px 14px; grid-column: span 12; }
+.err { color: var(--bear); }
+svg text { fill: var(--muted); font-size: 11px; }
+.news a { color: var(--text); text-decoration: none; font-weight: 500; }
+.news a:hover { color: var(--accent); }
+.news li { padding: 8px 0; border-bottom: 1px solid var(--border); list-style: none; }
+.news ul { padding: 0; margin: 0; }
+footer { max-width: 1200px; margin: 0 auto; padding: 0 16px 32px; color: var(--muted); font-size: 12px; }
+.loading { opacity: .5; pointer-events: none; }
+</style>
+</head>
+<body>
+<header>
+  <h1>VectraMark<span>Futures research snapshot</span></h1>
+  <div class="tabs" id="tabs"></div>
+  <div class="ctrl">
+    <select id="timeframe" aria-label="Timeframe">
+      <option value="daily">Daily</option><option value="weekly">Weekly</option>
+      <option value="monthly">Monthly</option><option value="yearly">Yearly</option>
+    </select>
+    <button id="refresh">Refresh</button>
+  </div>
+</header>
+
+<main id="main">
+  <div class="banner" id="safety" hidden></div>
+
+  <section class="card w8">
+    <h2>Price &amp; key levels</h2>
+    <div id="chart" class="muted">Loading…</div>
+  </section>
+
+  <section class="card w4">
+    <h2>Technical bias</h2>
+    <div id="bias" class="muted">Loading…</div>
+  </section>
+
+  <section class="card w6">
+    <h2>Support &amp; resistance</h2>
+    <div id="levels" class="muted">Loading…</div>
+  </section>
+
+  <section class="card w6">
+    <h2>Data quality</h2>
+    <div id="quality" class="muted">Loading…</div>
+  </section>
+
+  <section class="card news">
+    <h2>News context</h2>
+    <div id="news" class="muted">Loading…</div>
+  </section>
+</main>
+<footer id="disclaimer"></footer>
+
+<script>
+const SYMBOLS = [
+  ["XAUUSD", "Gold"], ["XAGUSD", "Silver"], ["NASDAQ100", "Nasdaq-100"],
+  ["SP500", "S&P 500"], ["DJIA", "Dow"],
+];
+const API = "/api/v1";
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) =>
+  ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const fmt = (n, d = 2) => n == null ? "—" : Number(n).toLocaleString(undefined,
+  { minimumFractionDigits: d, maximumFractionDigits: d });
+const safeUrl = (u) => /^https?:\/\//i.test(u) ? u : "#";
+
+let current = new URLSearchParams(location.search).get("symbol") || "XAUUSD";
+if (!SYMBOLS.some(([s]) => s === current)) current = "XAUUSD";
+
+function renderTabs() {
+  $("tabs").innerHTML = SYMBOLS.map(([s, n]) =>
+    `<button data-s="${s}" class="${s === current ? "active" : ""}">${n}</button>`).join("");
+  $("tabs").querySelectorAll("button").forEach((b) => b.onclick = () => {
+    current = b.dataset.s;
+    history.replaceState(null, "", `?symbol=${current}`);
+    load();
+  });
+}
+
+function sectionError(sec) {
+  return `<span class="err">Unavailable${sec?.error_code ? ` (${esc(sec.error_code)})` : ""}.</span>
+    <div class="muted">${esc(sec?.message || "")}</div>`;
+}
+
+function renderBias(sec) {
+  if (sec.status !== "ok") return ($("bias").innerHTML = sectionError(sec));
+  const b = sec.data;
+  $("bias").innerHTML = `
+    <div class="big">${fmt(b.latest_close)}</div>
+    <div class="muted">as of ${esc(new Date(b.as_of).toLocaleDateString())}</div>
+    <p><span class="pill ${esc(b.bias)}">${esc(b.bias).toUpperCase()}</span>
+       <span class="muted">score ${esc(b.score)}</span></p>
+    <p>${esc(b.explanation)}</p>
+    ${(b.signals || []).map((s) => `<div class="row" title="${esc(s.explanation)}">
+      <span>${esc(s.name)}</span>
+      <span class="${esc(s.direction)}">${s.value == null ? "—" : fmt(s.value)} ${esc(s.unit)}</span>
+    </div>`).join("")}`;
+}
+
+function renderLevels(sec) {
+  if (sec.status !== "ok") return ($("levels").innerHTML = sectionError(sec));
+  const lv = [...(sec.data.levels || [])].sort((a, b) => b.price - a.price);
+  if (!lv.length) return ($("levels").innerHTML = `<span class="muted">No levels identified.</span>`);
+  $("levels").innerHTML = lv.map((l) => `<div class="row" title="${esc(l.explanation)}">
+    <span class="${l.kind === "support" ? "bullish" : l.kind === "resistance" ? "bearish" : "neutral"}">
+      ${esc(l.kind.replace("_", " "))}</span>
+    <span>${fmt(l.price)} <span class="muted">(${fmt(l.zone_low)}–${fmt(l.zone_high)}, ${l.touch_count}×)</span></span>
+  </div>`).join("");
+}
+
+function renderQuality(sec) {
+  if (sec.status !== "ok") return ($("quality").innerHTML = sectionError(sec));
+  const q = sec.data;
+  const cls = q.status === "good" ? "bullish" : q.status === "warning" ? "neutral" : "bearish";
+  const age = q.data_age_seconds == null ? "—" : `${(q.data_age_seconds / 3600).toFixed(1)} h`;
+  $("quality").innerHTML = `
+    <p><span class="pill ${cls}">${esc(q.status).toUpperCase()}</span>
+      <span class="muted">${q.candle_count} candles · data age ${age}</span></p>
+    ${Object.entries(q.checks || {}).map(([k, v]) => `<div class="row">
+      <span>${esc(k.replace(/_/g, " "))}</span><span class="${v ? "bullish" : "bearish"}">${v ? "pass" : "fail"}</span>
+    </div>`).join("")}
+    ${[...(q.issues || []), ...(q.warnings || [])].map((w) => `<p class="neutral">⚠ ${esc(w)}</p>`).join("")}`;
+}
+
+function renderNews(ctx, safety) {
+  const box = $("safety");
+  if (safety.status === "ok" && safety.data.review_required) {
+    box.hidden = false;
+    box.innerHTML = `<strong>Review required.</strong> ${(safety.data.flags || []).map(esc).join(" · ")}`;
+  } else box.hidden = true;
+
+  if (ctx.status !== "ok") return ($("news").innerHTML = sectionError(ctx));
+  const items = ctx.data.data || [];
+  $("news").innerHTML = `<p class="muted">${esc(ctx.data.confidence_note)}</p>` + (items.length
+    ? `<ul>${items.map((a) => `<li>
+        <a href="${esc(safeUrl(a.url))}" target="_blank" rel="noopener noreferrer">${esc(a.title)}</a>
+        <div class="muted">${esc(a.source || "Unknown source")} ·
+          ${a.published_at ? esc(new Date(a.published_at).toLocaleString()) : "time unknown"} ·
+          ${esc(a.theme)} · confidence ${esc(a.confidence)}</div>
+        <div>${esc(a.interpretation)}</div></li>`).join("")}</ul>`
+    : `<span class="muted">No recent headlines in the freshness window.</span>`);
+}
+
+function renderChart(candles, levelsSec) {
+  if (!candles?.length) return ($("chart").innerHTML = `<span class="err">Price history unavailable.</span>`);
+  const W = 760, H = 300, P = { l: 8, r: 64, t: 10, b: 22 };
+  const closes = candles.map((c) => c.close);
+  const levels = levelsSec?.status === "ok" ? levelsSec.data.levels || [] : [];
+  const lo = Math.min(...candles.map((c) => c.low));
+  const hi = Math.max(...candles.map((c) => c.high));
+  const pad = (hi - lo) * 0.05 || 1, min = lo - pad, max = hi + pad;
+  const x = (i) => P.l + (i / (candles.length - 1 || 1)) * (W - P.l - P.r);
+  const y = (v) => P.t + (1 - (v - min) / (max - min)) * (H - P.t - P.b);
+  const path = closes.map((v, i) => `${i ? "L" : "M"}${x(i).toFixed(1)},${y(v).toFixed(1)}`).join("");
+  let lastLabelY = -Infinity;
+  const zones = levels.filter((l) => l.zone_high >= min && l.zone_low <= max)
+    .sort((a, b) => b.price - a.price).map((l) => {
+    const fill = l.kind === "support" ? "var(--zone-s)" : l.kind === "resistance" ? "var(--zone-r)" : "rgba(128,128,128,.12)";
+    const y1 = y(Math.min(l.zone_high, max)), y2 = y(Math.max(l.zone_low, min));
+    const ly = y(l.price) + 4;
+    const label = ly - lastLabelY >= 12 ? `<text x="${W - P.r + 4}" y="${ly}">${fmt(l.price, 0)}</text>` : "";
+    if (label) lastLabelY = ly;
+    return `<rect x="${P.l}" width="${W - P.l - P.r}" y="${y1}" height="${Math.max(2, y2 - y1)}" fill="${fill}"/>${label}`;
+  }).join("");
+  const ticks = [0, Math.floor(candles.length / 2), candles.length - 1].map((i) =>
+    `<text x="${x(i)}" y="${H - 6}" text-anchor="${i === 0 ? "start" : i === candles.length - 1 ? "end" : "middle"}">
+      ${esc(new Date(candles[i].timestamp).toLocaleDateString(undefined, { month: "short", year: "2-digit" }))}</text>`).join("");
+  const last = closes[closes.length - 1];
+  $("chart").innerHTML = `<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="Closing price chart">
+    ${zones}
+    <path d="${path}" fill="none" stroke="var(--accent)" stroke-width="1.6"/>
+    <circle cx="${x(closes.length - 1)}" cy="${y(last)}" r="3" fill="var(--accent)"/>
+    <text x="${W - P.r + 4}" y="${P.t + 10}">${fmt(max, 0)}</text>
+    <text x="${W - P.r + 4}" y="${H - P.b}">${fmt(min, 0)}</text>
+    ${ticks}</svg>`;
+}
+
+async function getJSON(url) {
+  const r = await fetch(url);
+  if (!r.ok) throw new Error(`${r.status}`);
+  return r.json();
+}
+
+let seq = 0;
+async function load() {
+  const mine = ++seq;
+  renderTabs();
+  const tf = $("timeframe").value;
+  $("main").classList.add("loading");
+  const [snap, hist] = await Promise.allSettled([
+    getJSON(`${API}/analytics/snapshot/${current}?timeframe=${tf}`),
+    getJSON(`${API}/market-data/history/${current}?period=1y&interval=1d`),
+  ]);
+  if (mine !== seq) return; // a newer request superseded this one
+  $("main").classList.remove("loading");
+
+  if (snap.status !== "fulfilled") {
+    for (const id of ["bias", "levels", "quality", "news"])
+      $(id).innerHTML = `<span class="err">Snapshot request failed (${esc(snap.reason.message)}).</span>`;
+  } else {
+    const s = snap.value;
+    renderBias(s.bias); renderLevels(s.support_resistance);
+    renderQuality(s.data_quality); renderNews(s.news_context, s.news_safety);
+    $("disclaimer").textContent = s.disclaimer;
+  }
+  renderChart(hist.status === "fulfilled" ? hist.value.data : null,
+    snap.status === "fulfilled" ? snap.value.support_resistance : null);
+}
+
+$("timeframe").onchange = load;
+$("refresh").onclick = load;
+load();
+</script>
+</body>
+</html>
