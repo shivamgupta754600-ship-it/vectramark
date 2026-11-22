@@ -4,11 +4,12 @@ from typing import Literal
 from vectramark.core.exceptions import MarketDataError
 
 InstrumentType = Literal["spot", "futures", "index"]
-ProviderKey = Literal["yahoo", "twelve_data"]
+ProviderKey = Literal["yahoo", "twelve_data", "dukascopy"]
 
 PROVIDER_DISPLAY_NAMES: dict[str, str] = {
     "yahoo": "Yahoo Finance via yfinance",
     "twelve_data": "Twelve Data",
+    "dukascopy": "Dukascopy (free historical feed)",
 }
 
 # Kept for callers that only deal with Yahoo-sourced instruments.
@@ -42,13 +43,15 @@ PROVIDER_INSTRUMENTS: dict[str, ProviderInstrument] = {
             "This is not a futures contract."
         ),
     ),
+    # Twelve Data's free plan excludes XAG/USD, so silver uses Dukascopy.
     "XAGUSD": ProviderInstrument(
         internal_symbol="XAGUSD",
-        provider_symbol="XAG/USD",
+        provider_symbol="XAGUSD",
         instrument_type="spot",
-        provider="twelve_data",
+        provider="dukascopy",
         description=(
-            "Spot silver in US dollars per troy ounce from Twelve Data (XAG/USD). "
+            "Spot silver in US dollars per troy ounce from Dukascopy's free "
+            "historical feed (bid prices, daily UTC candles). "
             "This is not a futures contract."
         ),
     ),

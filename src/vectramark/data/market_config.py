@@ -34,7 +34,8 @@ MARKETS: dict[str, Market] = {
         category="precious_metal",
         news_group="SILVER",
         description=(
-            "Spot silver quoted in US dollars per troy ounce (XAG/USD). "
+            "Spot silver quoted in US dollars per troy ounce (XAG/USD), "
+            "sourced from Dukascopy. "
             "This instrument is not a futures contract."
         ),
     ),

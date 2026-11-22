@@ -36,7 +36,7 @@ def test_instrument_metadata_matches_configured_futures(
     ("symbol", "provider_symbol", "instrument_type", "provider_name"),
     [
         ("XAUUSD", "XAU/USD", "spot", "Twelve Data"),
-        ("XAGUSD", "XAG/USD", "spot", "Twelve Data"),
+        ("XAGUSD", "XAGUSD", "spot", "Dukascopy (free historical feed)"),
         ("NAS100", "^NDX", "index", DATA_PROVIDER_NAME),
     ],
 )

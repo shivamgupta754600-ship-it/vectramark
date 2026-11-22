@@ -119,14 +119,18 @@ class RecordingProvider:
         return pd.DataFrame()
 
 
-def test_routing_sends_spot_to_twelve_data_and_rest_to_yahoo() -> None:
+def test_routing_sends_each_market_to_its_provider() -> None:
     yahoo, twelve = RecordingProvider("yahoo"), RecordingProvider("twelve")
-    router = RoutingMarketDataProvider({"yahoo": yahoo, "twelve_data": twelve})
+    duka = RecordingProvider("dukascopy")
+    router = RoutingMarketDataProvider(
+        {"yahoo": yahoo, "twelve_data": twelve, "dukascopy": duka}
+    )
 
     for symbol in ("XAUUSD", "XAGUSD", "NAS100", "GOLD_FUT", "NASDAQ100"):
         router.get_historical_data(symbol)
 
-    assert twelve.calls == ["XAUUSD", "XAGUSD"]
+    assert twelve.calls == ["XAUUSD"]
+    assert duka.calls == ["XAGUSD"]
     assert yahoo.calls == ["NAS100", "GOLD_FUT", "NASDAQ100"]
 
 

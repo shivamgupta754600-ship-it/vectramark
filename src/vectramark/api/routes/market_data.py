@@ -23,6 +23,7 @@ from vectramark.core.exceptions import (
     DataValidationError,
     MarketDataError,
     ProviderNotConfiguredError,
+    ProviderUnavailableError,
 )
 from vectramark.data.market_config import SUPPORTED_SYMBOLS, get_market
 from vectramark.infrastructure.market_data.symbol_mapping import (
@@ -111,7 +112,7 @@ def get_historical_market_data(
             status_code=404,
             detail="Unsupported market symbol.",
         ) from exc
-    except ProviderNotConfiguredError as exc:
+    except (ProviderNotConfiguredError, ProviderUnavailableError) as exc:
         raise HTTPException(status_code=503, detail=str(exc)) from exc
     except (MarketDataError, DataValidationError) as exc:
         _raise_market_data_http_error(normalized_symbol, exc)
@@ -179,7 +180,7 @@ def get_market_data_quality(
             status_code=404,
             detail="Unsupported market symbol.",
         ) from exc
-    except ProviderNotConfiguredError as exc:
+    except (ProviderNotConfiguredError, ProviderUnavailableError) as exc:
         raise HTTPException(status_code=503, detail=str(exc)) from exc
     except (MarketDataError, DataValidationError) as exc:
         _raise_market_data_http_error(normalized_symbol, exc)

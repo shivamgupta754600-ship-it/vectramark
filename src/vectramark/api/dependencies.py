@@ -7,6 +7,9 @@ from vectramark.application.market_data_quality_service import (
 )
 from vectramark.application.market_data_service import MarketDataService
 from vectramark.config.settings import get_settings
+from vectramark.infrastructure.market_data.dukascopy_provider import (
+    DukascopyProvider,
+)
 from vectramark.infrastructure.market_data.routing_provider import (
     RoutingMarketDataProvider,
 )
@@ -23,10 +26,12 @@ from vectramark.infrastructure.storage.market_store import LocalMarketStore
 def get_market_data_service() -> MarketDataService:
     """Return the shared market-data application service."""
 
+    settings = get_settings()
     provider = RoutingMarketDataProvider(
         {
             "yahoo": YahooFinanceProvider(),
-            "twelve_data": TwelveDataProvider(get_settings().twelve_data_api_key),
+            "twelve_data": TwelveDataProvider(settings.twelve_data_api_key),
+            "dukascopy": DukascopyProvider(cache_dir=settings.cache_dir),
         }
     )
     store = LocalMarketStore()

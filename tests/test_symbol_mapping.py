@@ -36,13 +36,16 @@ def test_unknown_symbol_is_rejected(symbol):
         get_provider_instrument(symbol)
 
 
-def test_spot_metals_use_twelve_data():
-    for symbol, ticker in (("XAUUSD", "XAU/USD"), ("XAGUSD", "XAG/USD")):
-        instrument = get_provider_instrument(symbol)
+@pytest.mark.parametrize(
+    ("symbol", "ticker", "provider"),
+    [("XAUUSD", "XAU/USD", "twelve_data"), ("XAGUSD", "XAGUSD", "dukascopy")],
+)
+def test_spot_metal_sources(symbol, ticker, provider):
+    instrument = get_provider_instrument(symbol)
 
-        assert instrument.provider_symbol == ticker
-        assert instrument.instrument_type == "spot"
-        assert instrument.provider == "twelve_data"
+    assert instrument.provider_symbol == ticker
+    assert instrument.instrument_type == "spot"
+    assert instrument.provider == provider
 
 
 def test_nas100_uses_the_cash_index_ticker():

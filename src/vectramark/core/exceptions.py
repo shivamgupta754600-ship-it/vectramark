@@ -14,6 +14,10 @@ class ProviderNotConfiguredError(MarketDataError):
     """Raised when a market's data provider needs setup, such as an API key."""
 
 
+class ProviderUnavailableError(MarketDataError):
+    """Raised when a data provider is temporarily down; retrying may work."""
+
+
 class DataValidationError(VectraMarkError):
     """Raised when market data fails validation."""
 
