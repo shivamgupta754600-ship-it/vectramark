@@ -55,6 +55,17 @@ def _http_get(url: str, headers: dict[str, str], timeout: float) -> bytes:
     return body
 
 
+def drop_weekends(frame: pd.DataFrame) -> pd.DataFrame:
+    """Remove Saturday/Sunday daily candles.
+
+    Spot metals reopen on Sunday evening (UTC), which creates a tiny partial
+    "Sunday" candle. Keeping it would make "1-day change" compare Sunday's
+    few hours with Friday and disagree with exchange-traded markets.
+    """
+    index = pd.DatetimeIndex(frame.index)
+    return frame[index.dayofweek < 5]
+
+
 def period_start(period: str, now: datetime | None = None) -> datetime | None:
     """Return the first timestamp to request for a yfinance-style period."""
     now = now or datetime.now(UTC)
@@ -128,7 +139,8 @@ class TwelveDataProvider(MarketDataProvider):
                 f"Historical data provider failed for {instrument.internal_symbol}."
             ) from exc
 
-        return self._to_frame(instrument.internal_symbol, payload)
+        frame = self._to_frame(instrument.internal_symbol, payload)
+        return drop_weekends(frame) if td_interval == "1day" else frame
 
     @staticmethod
     def _to_frame(symbol: str, payload: object) -> pd.DataFrame:

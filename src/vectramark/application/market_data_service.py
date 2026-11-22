@@ -12,6 +12,20 @@ from vectramark.infrastructure.market_data.provider import (
 )
 from vectramark.infrastructure.storage.market_store import LocalMarketStore
 
+# Approximate calendar length of each period, for reusing longer cached data.
+PERIOD_DAYS: dict[str, int] = {
+    "1d": 1,
+    "5d": 5,
+    "1mo": 31,
+    "3mo": 92,
+    "6mo": 183,
+    "ytd": 366,
+    "1y": 366,
+    "2y": 731,
+    "5y": 1827,
+    "10y": 3653,
+}
+
 
 class MarketDataService:
     """Coordinate market data retrieval, validation, and persistence."""
@@ -85,17 +99,40 @@ class MarketDataService:
             ) from exc
 
     def _cached(self, key: tuple[str, str, str]) -> pd.DataFrame | None:
+        """Return a fresh exact match, or slice a fresh longer period."""
         if self._cache_ttl <= 0:
             return None
+        symbol, period, interval = key
+        now = self._clock()
         with self._cache_lock:
+            for cached_key in list(self._cache):
+                if now - self._cache[cached_key][0] > self._cache_ttl:
+                    del self._cache[cached_key]
+
             entry = self._cache.get(key)
-            if entry is None:
+            if entry is not None:
+                return entry[1].copy()
+
+            wanted = PERIOD_DAYS.get(period)
+            if wanted is None:
                 return None
-            stored_at, data = entry
-            if self._clock() - stored_at > self._cache_ttl:
-                del self._cache[key]
+            longer = [
+                (PERIOD_DAYS[p], data)
+                for (s, p, i), (_, data) in self._cache.items()
+                if s == symbol and i == interval and PERIOD_DAYS.get(p, 0) > wanted
+            ]
+            if not longer:
                 return None
-            return data.copy()
+            _, data = min(longer, key=lambda item: item[0])
+            if data.empty:
+                return None
+            last = pd.Timestamp(data.index.max())
+            start = (
+                pd.Timestamp(last.year, 1, 1, tz=last.tz)
+                if period == "ytd"
+                else last - pd.Timedelta(days=wanted)
+            )
+            return data[data.index >= start].copy()
 
     def load_saved_data(self, symbol: str) -> pd.DataFrame:
         """Load previously persisted market data."""

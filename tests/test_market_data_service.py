@@ -99,7 +99,10 @@ def test_repeat_requests_are_served_from_cache(tmp_path) -> None:
     assert provider.calls == 1
     assert second["Close"].iloc[0] == 103.0
 
-    service.fetch_and_store("XAUUSD", period="6mo")
+    service.fetch_and_store("XAUUSD", period="6mo")  # sliced from cached 1y
+    assert provider.calls == 1
+
+    service.fetch_and_store("XAUUSD", period="2y")  # longer: must fetch
     assert provider.calls == 2
 
     now[0] += 301
@@ -117,3 +120,22 @@ def test_cache_can_be_disabled(tmp_path) -> None:
     service.fetch_and_store("XAUUSD")
 
     assert provider.calls == 2
+
+
+def test_shorter_period_is_sliced_from_longer_cached_data(tmp_path) -> None:
+    index = pd.date_range("2024-01-01", periods=800, freq="D")
+    data = pd.DataFrame(
+        {"Open": 100.0, "High": 101.0, "Low": 99.0, "Close": 100.5, "Volume": 10},
+        index=index,
+    )
+    provider = FakeProvider(data)
+    service = MarketDataService(provider=provider, store=LocalMarketStore(tmp_path))
+
+    service.fetch_and_store("XAUUSD", period="2y")
+    one_year = service.fetch_and_store("XAUUSD", period="1y")
+    service.fetch_and_store("XAUUSD", period="5y")  # longer: must fetch
+
+    assert provider.calls == 2
+    latest = pd.Timestamp(one_year.index.max())
+    assert one_year.index.min() >= latest - pd.Timedelta(days=366)
+    assert len(one_year) < len(data)

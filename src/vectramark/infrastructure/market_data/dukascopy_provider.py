@@ -34,7 +34,10 @@ from vectramark.infrastructure.market_data.provider import MarketDataProvider
 from vectramark.infrastructure.market_data.symbol_mapping import (
     get_provider_instrument,
 )
-from vectramark.infrastructure.market_data.twelve_data_provider import period_start
+from vectramark.infrastructure.market_data.twelve_data_provider import (
+    drop_weekends,
+    period_start,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -230,6 +233,7 @@ class DukascopyProvider(MarketDataProvider):
         data = data[~data.index.duplicated(keep="last")]
         data = data[data.index >= pd.Timestamp(start, tz=UTC)]
         data.index.name = "timestamp"
+        data = drop_weekends(data)
 
         rule = SUPPORTED_INTERVALS[interval]
         if rule:
