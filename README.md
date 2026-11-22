@@ -4,7 +4,7 @@
 
 **GitHub Repository:** [View VectraMark source code](https://github.com/shivamgupta754600-ship-it/vectramark)
 
-VectraMark is a market intelligence project designed to analyze futures-market data, identify technical trends, explore relevant news, and provide structured research insights.
+VectraMark is a market intelligence project for gold, silver, and US index markets (spot, futures, and cash indices). It analyzes market data, identifies technical trends, tracks positioning and volatility, explores relevant news, and provides structured research insights.
 
 The project focuses on building a modular, maintainable, and safety-aware foundation for market analysis, with explicit instrument identification, data validation, and transparent handling of uncertainty.
 
