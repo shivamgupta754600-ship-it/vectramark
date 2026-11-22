@@ -17,7 +17,7 @@ VectraMark supports spot, cash-index, and futures markets. Each internal ID maps
 | Market | Internal ID | Provider Ticker | Instrument Type | Data Provider |
 |---|---|---|---|---|
 | Gold Spot | `XAUUSD` | `XAU/USD` | Spot | Twelve Data (free API key) |
-| Silver Spot | `XAGUSD` | `XAG/USD` | Spot | Twelve Data (free API key) |
+| Silver Spot | `XAGUSD` | `XAGUSD` | Spot | Dukascopy (free, no key) |
 | Nasdaq-100 Index | `NAS100` | `^NDX` | Cash index | Yahoo Finance |
 | Gold Futures | `GOLD_FUT` | `GC=F` | Futures | Yahoo Finance |
 | Silver Futures | `SILVER_FUT` | `SI=F` | Futures | Yahoo Finance |
@@ -31,7 +31,9 @@ Futures prices differ from spot and cash-index values, and continuous futures se
 
 ### Spot Data Setup
 
-Spot gold and silver history comes from [Twelve Data](https://twelvedata.com/pricing). The free plan is enough:
+**Silver (`XAGUSD`)** comes from Dukascopy's free public historical feed. No key is needed. Daily candles are built from bid prices in UTC days, and the latest candle is the last completed day. The feed is often busy (HTTP 503), so downloads are retried and every completed file is cached in `data/cache/` (git-ignored); the first load can take a few minutes and later loads are fast. Twelve Data's free plan does not include XAG/USD.
+
+**Gold (`XAUUSD`)** comes from [Twelve Data](https://twelvedata.com/pricing). The free plan is enough:
 
 1. Create a free account and copy your API key.
 2. Add it to `.env`:
@@ -42,7 +44,7 @@ Spot gold and silver history comes from [Twelve Data](https://twelvedata.com/pri
 
 3. Restart the server.
 
-Without the key, `XAUUSD` and `XAGUSD` return HTTP 503 with setup instructions; every other market keeps working.
+Without the key, `XAUUSD` returns HTTP 503 with setup instructions; every other market keeps working.
 
 ## Current Features
 
@@ -77,6 +79,20 @@ Without the key, `XAUUSD` and `XAGUSD` return HTTP 503 with setup instructions; 
 - Uses FastAPI to expose structured API responses.
 - Provides a foundation for future market research features.
 
+### 6. AI Daily Brief
+
+- `GET /api/v1/analytics/brief/{symbol}` summarizes the snapshot in plain English.
+- Written by an LLM (Groq) when configured, with a rule-based fallback.
+- Built only from snapshot facts, names the instrument type, and rejects text that reads like trading instructions.
+
+### 7. Web Dashboard
+
+- React, TypeScript, and Vite app in `frontend/`, served by FastAPI at `/dashboard/`.
+- Watchlist with live quotes and sparklines for every market.
+- Candlestick chart (TradingView Lightweight Charts) with volume and support/resistance lines.
+- AI brief, technical bias meter, key levels, data-quality checks, and news context.
+- Responsive down to phone width, with dark and light themes.
+
 ## Technology Stack
 
 - **Language:** Python 3.12
@@ -88,7 +104,7 @@ Without the key, `XAUUSD` and `XAGUSD` return HTTP 503 with setup instructions; 
 - **LLM Provider:** Groq
 - **Testing:** pytest
 - **Code Quality:** Ruff
-- **Planned Frontend:** React, TypeScript, and Vite
+- **Frontend:** React, TypeScript, Vite, and TradingView Lightweight Charts
 
 Technology listed for planned features does not necessarily mean that the corresponding feature is fully integrated or operational.
 
@@ -109,6 +125,7 @@ This separation helps keep API handling, business workflows, analytical rules, a
 
 - Python 3.12
 - [uv](https://docs.astral.sh/uv/)
+- Node.js 20 or newer (for the dashboard)
 - Git
 
 ### 1. Clone the Repository
@@ -136,6 +153,26 @@ The API should be available at:
 
 - **API base URL:** http://127.0.0.1:8000
 - **Interactive API documentation:** http://127.0.0.1:8000/docs
+- **Dashboard:** http://127.0.0.1:8000/dashboard/ (after building the frontend)
+
+### Build the Dashboard
+
+Build once; FastAPI then serves it at `/dashboard/`:
+
+```bash
+cd frontend
+npm install
+npm run build
+```
+
+For frontend development with hot reload, keep the API running on port 8000 and start Vite in another terminal:
+
+```bash
+cd frontend
+npm run dev
+```
+
+Then open http://localhost:5173/dashboard/. API calls are proxied to the backend.
 
 ### 4. Run Tests
 
@@ -168,7 +205,6 @@ Planned areas for future development include:
 - More robust analysis across different time horizons.
 - Historical strategy evaluation and backtesting.
 - A strategy-building workflow with measurable performance metrics.
-- A React and TypeScript user interface.
 - Further testing, monitoring, and reliability improvements.
 - Verification of futures-series data, historical CSV provenance, and contract-roll behavior.
 
