@@ -27,6 +27,7 @@ class Settings(BaseSettings):
     raw_data_dir: Path = PROJECT_ROOT / "data" / "raw"
     processed_data_dir: Path = PROJECT_ROOT / "data" / "processed"
     cache_dir: Path = PROJECT_ROOT / "data" / "cache"
+    journal_db_path: Path = PROJECT_ROOT / "data" / "journal" / "journal.db"
     logs_dir: Path = PROJECT_ROOT / "logs"
 
     model_config = SettingsConfigDict(

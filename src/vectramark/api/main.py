@@ -8,6 +8,7 @@ from vectramark.api.routes.dashboard import router as dashboard_router
 from vectramark.api.routes.forecasting import router as forecasting_router
 from vectramark.api.routes.health import router as health_router
 from vectramark.api.routes.insights import router as insights_router
+from vectramark.api.routes.journal import router as journal_router
 from vectramark.api.routes.market_data import router as market_data_router
 from vectramark.api.routes.risk import router as risk_router
 from vectramark.api.routes.strategies import router as strategies_router
@@ -46,6 +47,7 @@ app.include_router(dashboard_router)
 app.include_router(insights_router)
 app.include_router(strategies_router)
 app.include_router(risk_router)
+app.include_router(journal_router)
 
 
 @app.get("/", tags=["Root"])

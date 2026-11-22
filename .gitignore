@@ -28,3 +28,6 @@ logs/
 
 # Downloaded provider caches
 data/cache/
+
+# Local trade journal database
+data/journal/
