@@ -28,6 +28,9 @@ class Settings(BaseSettings):
     processed_data_dir: Path = PROJECT_ROOT / "data" / "processed"
     cache_dir: Path = PROJECT_ROOT / "data" / "cache"
     journal_db_path: Path = PROJECT_ROOT / "data" / "journal" / "journal.db"
+    alerts_db_path: Path = PROJECT_ROOT / "data" / "journal" / "alerts.db"
+    # Seconds between background alert checks; 0 disables the checker.
+    alerts_check_seconds: int = 300
     logs_dir: Path = PROJECT_ROOT / "logs"
 
     model_config = SettingsConfigDict(

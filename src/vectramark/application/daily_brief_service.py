@@ -308,10 +308,12 @@ class GroqBriefWriter:
             )
         return self._client
 
-    def write(self, facts: dict[str, Any]) -> dict[str, Any]:
+    def write(
+        self, facts: dict[str, Any], system_prompt: str = SYSTEM_PROMPT
+    ) -> dict[str, Any]:
         response = self._get_client().invoke(
             [
-                ("system", SYSTEM_PROMPT),
+                ("system", system_prompt),
                 ("human", json.dumps(facts, default=str)),
             ]
         )
