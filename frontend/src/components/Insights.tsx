@@ -1,4 +1,4 @@
-import type { Calendar, CalendarEvent, Confluence, Macro } from "../api";
+import type { Calendar, CalendarEvent, Confluence, Macro, RealYield } from "../api";
 import { percent, price } from "../format";
 import type { AsyncState } from "../useAsync";
 import { Card, Notice, Pill, Skeleton } from "./Card";
@@ -116,7 +116,15 @@ function corrLabel(value: number | null | undefined): string {
   return `${value.toFixed(2)} · ${strength} ${value < 0 ? "inverse" : "positive"}`;
 }
 
-export function MacroPanel({ state, decimals }: { state: AsyncState<Macro>; decimals: number }) {
+export function MacroPanel({
+  state,
+  decimals,
+  realYield,
+}: {
+  state: AsyncState<Macro>;
+  decimals: number;
+  realYield?: RealYield;
+}) {
   const data = state.data;
   const b = data?.basis;
   return (
@@ -149,6 +157,28 @@ export function MacroPanel({ state, decimals }: { state: AsyncState<Macro>; deci
                 )}
               </li>
             ))}
+            {realYield && (
+              <li>
+                <div>
+                  <strong title={realYield.source}>10Y real yield (TIPS)</strong>
+                  <small className="mono">
+                    {realYield.last.toFixed(2)}%{" "}
+                    {realYield.change_5d_bp != null && (
+                      <span className={realYield.change_5d_bp >= 0 ? "tone-up" : "tone-down"}>
+                        {realYield.change_5d_bp > 0 ? "+" : ""}
+                        {realYield.change_5d_bp.toFixed(0)}bp 5d
+                      </span>
+                    )}
+                  </small>
+                </div>
+                {realYield.correlation_90d !== undefined && (
+                  <div className="corr">
+                    <CorrBar value={realYield.correlation_90d ?? null} />
+                    <small className="muted">90d corr {corrLabel(realYield.correlation_90d)}</small>
+                  </div>
+                )}
+              </li>
+            )}
           </ul>
           {b && !b.error && b.basis != null && (
             <div className="basis">

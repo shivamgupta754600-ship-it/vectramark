@@ -2,6 +2,7 @@ import type { Brief, BiasResult, Level, NewsItem, QualityResult, SafetyResult, S
 import { explainSectionError } from "../api";
 import { humanize, percent, price, relativeTime, shortDate, toneOf } from "../format";
 import type { AsyncState } from "../useAsync";
+import { SetAlertButton } from "./Alerts";
 import { Card, Notice, Pill, Skeleton } from "./Card";
 
 function SectionError({ section }: { section: Section<unknown> }) {
@@ -109,11 +110,13 @@ export function LevelsPanel({
   close,
   decimals,
   error,
+  symbol,
 }: {
   levels?: Level[];
   close?: number;
   decimals: number;
   error?: Section<unknown>;
+  symbol?: string;
 }) {
   return (
     <Card title="Key levels">
@@ -128,6 +131,7 @@ export function LevelsPanel({
               <th>Price</th>
               <th>Distance</th>
               <th>Touches</th>
+              {symbol && <th aria-label="Alert" />}
             </tr>
           </thead>
           <tbody>
@@ -143,6 +147,11 @@ export function LevelsPanel({
                     <td className="mono">{price(level.price, decimals)}</td>
                     <td className="mono muted">{percent(distance)}</td>
                     <td className="mono muted">{level.touch_count}×</td>
+                    {symbol && (
+                      <td>
+                        <SetAlertButton symbol={symbol} defaultPrice={level.price} compact />
+                      </td>
+                    )}
                   </tr>
                 );
               })}

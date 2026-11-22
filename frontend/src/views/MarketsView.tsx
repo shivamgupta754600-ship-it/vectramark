@@ -1,7 +1,9 @@
 import { useMemo, useState } from "react";
 import { api, normalizeNews, type Timeframe } from "../api";
 import { Notice, Pill } from "../components/Card";
+import { SetAlertButton } from "../components/Alerts";
 import { CalendarPanel, ConfluencePanel, EventBanner, MacroPanel } from "../components/Insights";
+import { PositioningPanel, SeasonalityPanel, VolatilityPanel } from "../components/ProPanels";
 import { BiasPanel, BriefPanel, LevelsPanel, NewsPanel, QualityPanel } from "../components/Panels";
 import { PriceChart } from "../components/PriceChart";
 import { percent, price, shortDate, signed } from "../format";
@@ -30,6 +32,10 @@ export function MarketsView({ symbol, timeframe, refreshKey }: MarketsViewProps)
   );
   const confluence = useAsync(() => api.confluence(symbol, fresh), [symbol, refreshKey]);
   const macro = useAsync(() => api.macro(symbol, fresh), [symbol, refreshKey]);
+  const positioning = useAsync(() => api.positioning(symbol, fresh), [symbol, refreshKey]);
+  const volatility = useAsync(() => api.volatility(symbol, fresh), [symbol, refreshKey]);
+  const seasonality = useAsync(() => api.seasonality(symbol), [symbol]);
+  const realYield = useAsync(() => api.realYield(symbol), [symbol]);
   const calendar = useAsync(() => api.calendar(fresh), [refreshKey]);
 
   const candles = history.data?.data ?? [];
@@ -65,6 +71,9 @@ export function MarketsView({ symbol, timeframe, refreshKey }: MarketsViewProps)
               : "Loading market data…"}
           </p>
         </div>
+        <div className="market-actions">
+          <SetAlertButton symbol={symbol} defaultPrice={last?.close} />
+        </div>
         <div className="market-price">
           <span className="mono big">{last ? price(last.close, market.decimals) : "—"}</span>
           {change != null && (
@@ -96,13 +105,20 @@ export function MarketsView({ symbol, timeframe, refreshKey }: MarketsViewProps)
 
       <div className="grid">
         <ConfluencePanel state={confluence} />
-        <MacroPanel state={macro} decimals={market.decimals} />
+        <MacroPanel state={macro} decimals={market.decimals} realYield={realYield.data} />
         <CalendarPanel state={calendar} />
+      </div>
+
+      <div className="grid">
+        <VolatilityPanel state={volatility} decimals={market.decimals} />
+        <PositioningPanel state={positioning} />
+        <SeasonalityPanel state={seasonality} />
       </div>
 
       <div className="grid">
         <BiasPanel section={snap?.bias} />
         <LevelsPanel
+          symbol={symbol}
           levels={levels}
           close={last?.close}
           decimals={market.decimals}

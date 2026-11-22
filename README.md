@@ -121,6 +121,18 @@ Without the key, `XAUUSD` returns HTTP 503 with setup instructions; every other 
 - Filter and compare performance by market type (spot, futures, index, forex, crypto, stock), symbol, and strategy.
 - Stored locally in SQLite at `data/journal/journal.db` (git-ignored).
 
+### 12. Today Page and Pro Insights
+
+- **Today** (the dashboard home): trading-session clock, an AI cross-market brief, a market heatmap (1D/1W/1M/3M/YTD), and a regime board showing trend, volatility percentile, expected daily move, bias, and COT crowding for every market.
+- **COT positioning** from the free CFTC API: managed money for gold and silver; leveraged funds and asset managers for Nasdaq, S&P, Dow, and the dollar index. Includes a 3-year COT index (0-100) and crowded-long/short flags.
+- **Volatility and expected move**: 20-day realized volatility, its 1-year percentile, and 1-sigma daily and weekly ranges, compared with implied volatility from CBOE indexes (VIX, VXN, VXD, GVZ).
+- **Seasonality**: average return and win rate for each calendar month over up to 10 years.
+- **Real yields**: the 10-year TIPS yield from the US Treasury, with its correlation to the market.
+- **Price alerts**: set from any market or key level; checked in the background every 5 minutes, with in-app toasts and optional desktop notifications. Stored in `data/journal/alerts.db`.
+- **Command palette** (`⌘K` / `Ctrl+K`) to jump to any market, page, or action.
+
+Free data sources added in this release need no API keys: CFTC Socrata API, US Treasury daily rates CSV, and CBOE volatility indexes via Yahoo Finance.
+
 ## Technology Stack
 
 - **Language:** Python 3.12

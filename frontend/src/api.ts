@@ -216,6 +216,21 @@ export const api = {
       send<JournalTrade>("PATCH", `/journal/trades/${id}`, changes),
     remove: (id: number) => send<void>("DELETE", `/journal/trades/${id}`),
   },
+  overview: (fresh = false) => get<Overview>(`/overview${fresh ? "?fresh=true" : ""}`, { fresh }),
+  overviewBrief: (fresh = false) => get<OverviewBrief>(`/overview/brief`, { fresh }),
+  positioning: (symbol: string, fresh = false) =>
+    get<Positioning>(`/analytics/positioning/${symbol}`, { fresh }),
+  volatility: (symbol: string, fresh = false) =>
+    get<Volatility>(`/analytics/volatility/${symbol}`, { fresh }),
+  seasonality: (symbol: string) => get<Seasonality>(`/analytics/seasonality/${symbol}`),
+  realYield: (symbol?: string) => get<RealYield>(`/macro/real-yield${symbol ? `?symbol=${symbol}` : ""}`),
+  alerts: {
+    list: () => fetchJson<PriceAlert[]>(`/alerts`),
+    create: (symbol: string, price: number, note?: string) =>
+      send<PriceAlert>("POST", `/alerts`, { symbol, price, note: note || null }),
+    remove: (id: number) => send<void>("DELETE", `/alerts/${id}`),
+    check: () => send<PriceAlert[]>("POST", `/alerts/check`),
+  },
 };
 
 /** Uncached GET for data the user edits (the journal). */
@@ -491,4 +506,125 @@ export interface JournalStats {
   overall: GroupStats;
   by: Record<"market_type" | "symbol" | "strategy" | "side", Record<string, GroupStats>>;
   equity_curve: { time: string; pnl: number; r: number }[];
+}
+
+/* ---------- Pro insights ---------- */
+
+export type Crowding = "crowded_long" | "leaning_long" | "neutral" | "leaning_short" | "crowded_short";
+export type VolRegime = "calm" | "normal" | "elevated" | "extreme" | "unknown";
+export type TrendLabel = "trending_up" | "trending_down" | "ranging" | "transition" | "unknown";
+
+export interface OverviewRow {
+  symbol: string;
+  name: string;
+  category: string;
+  instrument_type: InstrumentType;
+  provider_symbol: string;
+  last?: number;
+  as_of?: string;
+  returns?: Record<"1d" | "1w" | "1m" | "3m" | "ytd", number | null>;
+  trend?: { label: TrendLabel; efficiency_ratio: number | null };
+  volatility?: { regime: VolRegime; percentile: number | null; realized: number | null; day_move_pct: number | null };
+  bias?: { label: Bias; score: number };
+  spark?: number[];
+  positioning?: { cot_index: number; crowding: Crowding; net_change_1w: number } | null;
+  error?: string;
+}
+
+export interface Overview {
+  generated_at: string;
+  markets: OverviewRow[];
+}
+
+export interface OverviewBrief {
+  headline: string;
+  summary: string;
+  watch_items: string[];
+  writer: "llm" | "rule_based";
+  generated_at: string;
+  disclaimer: string;
+}
+
+export interface Positioning {
+  symbol: string;
+  available: boolean;
+  reason?: string;
+  contract?: string;
+  trader_group?: string;
+  secondary_group?: string | null;
+  as_of?: string;
+  net?: number;
+  net_change_1w?: number;
+  net_pct_open_interest?: number | null;
+  cot_index?: number;
+  zscore?: number;
+  crowding?: Crowding;
+  secondary_net?: number;
+  secondary_change_1w?: number;
+  history?: { date: string; net: number }[];
+  note?: string;
+}
+
+export interface MoveBand {
+  move: number;
+  move_pct: number;
+  low: number;
+  high: number;
+}
+
+export interface Volatility {
+  symbol: string;
+  last_close: number;
+  realized_vol_20d: number | null;
+  realized_vol_percentile_1y: number | null;
+  regime: VolRegime;
+  atr14: number | null;
+  atr14_pct: number | null;
+  expected_move: { day: MoveBand | null; week: MoveBand | null };
+  implied: {
+    index: string;
+    value: number;
+    day: MoveBand | null;
+    week: MoveBand | null;
+    premium_vs_realized: number | null;
+  } | null;
+  trend: { label: TrendLabel; efficiency_ratio: number | null; ema50_slope_10d_pct: number | null };
+}
+
+export interface Seasonality {
+  symbol: string;
+  current_month: number;
+  month_to_date_pct: number | null;
+  years_covered: number;
+  months: {
+    month: number;
+    name: string;
+    avg_return_pct: number | null;
+    median_return_pct: number | null;
+    win_rate_pct: number | null;
+    years: number;
+  }[];
+}
+
+export interface RealYield {
+  name: string;
+  last: number;
+  as_of: string;
+  change_5d_bp: number | null;
+  correlation_90d?: number | null;
+  history: Point[];
+  source: string;
+}
+
+export interface PriceAlert {
+  id: number;
+  symbol: string;
+  direction: "above" | "below";
+  price: number;
+  reference_price: number;
+  note: string | null;
+  status: "active" | "triggered";
+  created_at: string;
+  triggered_at: string | null;
+  triggered_price: number | null;
 }
