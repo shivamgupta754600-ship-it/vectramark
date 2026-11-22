@@ -59,6 +59,10 @@ svg text { fill: var(--muted); font-size: 11px; }
 .news ul { padding: 0; margin: 0; }
 footer { max-width: 1200px; margin: 0 auto; padding: 0 16px 32px; color: var(--muted); font-size: 12px; }
 .loading { opacity: .5; pointer-events: none; }
+.brief h3 { font-size: 18px; margin: 0 0 8px; }
+.brief p { margin: 0 0 10px; max-width: 75ch; }
+.brief ul { margin: 0; padding-left: 18px; }
+.brief h2 span { text-transform: none; letter-spacing: 0; font-weight: 400; }
 </style>
 </head>
 <body>
@@ -76,6 +80,11 @@ footer { max-width: 1200px; margin: 0 auto; padding: 0 16px 32px; color: var(--m
 
 <main id="main">
   <div class="banner" id="safety" hidden></div>
+
+  <section class="card brief">
+    <h2>Daily brief <span id="brief-meta" class="muted"></span></h2>
+    <div id="brief" class="muted">Writing brief…</div>
+  </section>
 
   <section class="card w8">
     <h2>Price &amp; key levels</h2>
@@ -183,8 +192,9 @@ function renderNews(ctx, safety) {
   } else box.hidden = true;
 
   if (ctx.status !== "ok") return ($("news").innerHTML = sectionError(ctx));
-  const items = ctx.data.data || [];
-  $("news").innerHTML = `<p class="muted">${esc(ctx.data.confidence_note)}</p>` + (items.length
+  const raw = Array.isArray(ctx.data) ? ctx.data : ctx.data.data || [];
+  const items = raw.map((i) => (i.article || i.context) ? { ...i.article, ...i.context } : i);
+  $("news").innerHTML = `<p class="muted">Theme and confidence labels are rule-based, not calibrated probabilities.</p>` + (items.length
     ? `<ul>${items.map((a) => `<li>
         <a href="${esc(safeUrl(a.url))}" target="_blank" rel="noopener noreferrer">${esc(a.title)}</a>
         <div class="muted">${esc(a.source || "Unknown source")} ·
@@ -192,6 +202,22 @@ function renderNews(ctx, safety) {
           ${esc(a.theme)} · confidence ${esc(a.confidence)}</div>
         <div>${esc(a.interpretation)}</div></li>`).join("")}</ul>`
     : `<span class="muted">No recent headlines in the freshness window.</span>`);
+}
+
+function renderBrief(result) {
+  if (result.status !== "fulfilled") {
+    $("brief-meta").textContent = "";
+    return ($("brief").innerHTML = `<span class="err">Brief unavailable (${esc(result.reason.message)}).</span>`);
+  }
+  const b = result.value;
+  $("brief-meta").textContent = `· ${b.provider_symbol} ${b.instrument_type} · ${
+    b.writer === "llm" ? "AI-written" : "rule-based"}`;
+  const missing = (b.unavailable_sections || []).map((x) => x.replace(/_/g, " "));
+  $("brief").innerHTML = `
+    <h3 class="${esc(b.bias || "")}">${esc(b.headline)}</h3>
+    <p>${esc(b.summary)}</p>
+    ${b.watch_items?.length ? `<strong>Watch</strong><ul>${b.watch_items.map((w) => `<li>${esc(w)}</li>`).join("")}</ul>` : ""}
+    ${missing.length ? `<p class="neutral">Missing sections: ${esc(missing.join(", "))}</p>` : ""}`;
 }
 
 function renderChart(candles, levelsSec) {
@@ -240,6 +266,10 @@ async function load() {
   renderTabs();
   const tf = $("timeframe").value;
   $("main").classList.add("loading");
+  $("brief").innerHTML = "Writing brief…";
+  const briefReq = getJSON(`${API}/analytics/brief/${current}?timeframe=${tf}`);
+  briefReq.then((v) => mine === seq && renderBrief({ status: "fulfilled", value: v }),
+    (e) => mine === seq && renderBrief({ status: "rejected", reason: e }));
   const [snap, hist] = await Promise.allSettled([
     getJSON(`${API}/analytics/snapshot/${current}?timeframe=${tf}`),
     getJSON(`${API}/market-data/history/${current}?period=1y&interval=1d`),

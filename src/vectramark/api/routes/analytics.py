@@ -9,6 +9,7 @@ from fastapi.encoders import jsonable_encoder
 
 from vectramark.api.analytics_dependencies import (
     get_analytics_service,
+    get_daily_brief_service,
     get_market_research_snapshot_service,
 )
 from vectramark.api.dependencies import get_market_data_service
@@ -17,6 +18,7 @@ from vectramark.api.schemas.analytics import (
     BiasSignalResponse,
     MarketBiasResponse,
 )
+from vectramark.api.schemas.daily_brief import DailyBriefResponse
 from vectramark.api.schemas.market_data import (
     MarketInterval,
     MarketPeriod,
@@ -38,6 +40,7 @@ from vectramark.api.schemas.support_resistance import (
     SupportResistanceLevelResponse,
     SupportResistanceResponse,
 )
+from vectramark.application.daily_brief_service import DailyBriefService
 from vectramark.application.market_bias_service import MarketBiasService
 from vectramark.application.market_data_service import MarketDataService
 from vectramark.application.market_research_snapshot_service import (
@@ -623,4 +626,31 @@ def get_market_research_snapshot(
         news_limit=news_limit,
         freshness_hours=freshness_hours,
     )
+    return jsonable_encoder(result)
+
+
+@router.get(
+    "/brief/{symbol}",
+    response_model=DailyBriefResponse,
+    summary="Get a plain-English daily research brief",
+    description=(
+        "Summarize the research snapshot for a futures market in a few "
+        "sentences. Uses the configured LLM when available and falls back "
+        "to a rule-based brief otherwise. Never gives trading instructions."
+    ),
+)
+def get_daily_brief(
+    symbol: MarketSymbol,
+    timeframe: Literal["daily", "weekly", "monthly", "yearly"] = "daily",
+    service: DailyBriefService = Depends(get_daily_brief_service),
+) -> dict:
+    """Return a short brief built only from the snapshot's facts."""
+    try:
+        result = service.create_brief(symbol=symbol, timeframe=timeframe)
+    except Exception as exc:
+        logger.exception("Daily brief failed for symbol %s", symbol)
+        raise HTTPException(
+            status_code=502,
+            detail="Unable to create the daily brief.",
+        ) from exc
     return jsonable_encoder(result)
