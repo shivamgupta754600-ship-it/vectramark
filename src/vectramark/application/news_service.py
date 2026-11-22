@@ -10,13 +10,47 @@ from vectramark.infrastructure.news.rss_news_provider import (
     RSSNewsProvider,
 )
 
+# Queries target futures-market coverage and drivers rather than spot quotes.
+# "when:3d" asks the feed for recent coverage so freshness filtering has
+# enough material to work with.
 MARKET_NEWS_TERMS: dict[str, str] = {
-    "XAUUSD": '(gold OR "XAU/USD") (Federal Reserve OR inflation OR dollar OR yields)',
-    "XAGUSD": '(silver OR "XAG/USD") (industrial demand OR inflation OR dollar)',
-    "NASDAQ100": '("Nasdaq-100" OR Nasdaq) (earnings OR technology OR Federal Reserve)',
-    "SP500": '("S&P 500" OR "S&P500") (earnings OR inflation OR Federal Reserve)',
-    "DJIA": '("Dow Jones" OR DJIA) (earnings OR economy OR Federal Reserve)',
+    "XAUUSD": (
+        '("gold futures" OR "gold prices" OR "COMEX gold" OR bullion) '
+        "(Fed OR inflation OR dollar OR yields OR rates) when:3d"
+    ),
+    "XAGUSD": (
+        '("silver futures" OR "silver prices" OR "COMEX silver") '
+        '(Fed OR dollar OR inflation OR "industrial demand" OR gold) when:3d'
+    ),
+    "NASDAQ100": (
+        '("Nasdaq futures" OR "Nasdaq 100" OR "Nasdaq-100" OR "tech stocks") '
+        "(Fed OR earnings OR yields OR stocks) when:3d"
+    ),
+    "SP500": (
+        '("S&P 500 futures" OR "stock futures" OR "S&P 500") '
+        "(Fed OR earnings OR inflation OR yields) when:3d"
+    ),
+    "DJIA": (
+        '("Dow futures" OR "Dow Jones" OR "stock futures") '
+        "(Fed OR earnings OR economy OR yields) when:3d"
+    ),
 }
+
+# Evergreen quote and chart landing pages are not news events.
+NON_NEWS_TITLE_MARKERS: tuple[str, ...] = (
+    "price today",
+    "live spot price",
+    "spot chart",
+    "charts, data & news",
+    "futures overview",
+    "price per ounce",
+)
+
+
+def is_quote_page(title: str) -> bool:
+    """Return whether a headline looks like a quote page, not a news story."""
+    lowered = title.casefold()
+    return any(marker in lowered for marker in NON_NEWS_TITLE_MARKERS)
 
 
 class NewsService:
@@ -62,7 +96,7 @@ class NewsService:
 
         for article in articles:
             normalized_url = article.url.strip().rstrip("/")
-            if not normalized_url:
+            if not normalized_url or is_quote_page(article.title):
                 continue
 
             published_at = article.published_at

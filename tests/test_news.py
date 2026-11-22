@@ -7,7 +7,12 @@ import pytest
 from fastapi.testclient import TestClient
 
 from vectramark.api.main import app
-from vectramark.application.news_service import NewsService, get_news_service
+from vectramark.application.news_service import (
+    MARKET_NEWS_TERMS,
+    NewsService,
+    get_news_service,
+    is_quote_page,
+)
 from vectramark.core.exceptions import ResearchError
 from vectramark.infrastructure.news.rss_news_provider import (
     NewsArticle,
@@ -227,3 +232,18 @@ def test_news_endpoint_validates_query_parameters() -> None:
         )
 
     assert response.status_code == 422
+
+
+def test_news_terms_target_futures_not_spot_quotes() -> None:
+    assert "XAU/USD" not in MARKET_NEWS_TERMS["XAUUSD"]
+    assert "XAG/USD" not in MARKET_NEWS_TERMS["XAGUSD"]
+    assert '"gold futures"' in MARKET_NEWS_TERMS["XAUUSD"]
+    assert '"silver futures"' in MARKET_NEWS_TERMS["XAGUSD"]
+    for query in MARKET_NEWS_TERMS.values():
+        assert len(query) <= 300
+
+
+def test_quote_landing_pages_are_not_treated_as_news() -> None:
+    assert is_quote_page("Gold Price Today | Price of Gold Per Ounce - Kitco")
+    assert is_quote_page("S&P 500 (^GSPC) Charts, Data & News - Yahoo Finance")
+    assert not is_quote_page("Gold's slide deepens as rate-hike bets hurt bullion")
