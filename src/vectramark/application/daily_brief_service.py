@@ -244,6 +244,9 @@ class RuleBasedBriefWriter:
             parts.append("No fresh headlines were found for this market.")
 
         watch: list[str] = []
+        for event in (facts.get("upcoming_events") or [])[:1]:
+            hours = max(0, round(event["minutes_until"] / 60))
+            watch.append(f"High-impact event: {event['title']} in about {hours}h")
         for level in levels[:2]:
             watch.append(
                 f"Reaction at the {level['kind'].replace('_', ' ')} "
@@ -272,6 +275,8 @@ describe spot or index data as futures or the other way round.
 exit, or set stops or targets. No price predictions.
 - If review_required is true or data_quality is not "good", say so plainly.
 - If sections are unavailable, say what is missing instead of guessing.
+- If upcoming_events lists high-impact economic releases, mention the nearest \
+one as a volatility risk (no predictions about its outcome).
 Respond with JSON only, matching exactly:
 {"headline": "<max 90 chars>", "summary": "<3-5 sentences>", \
 "watch_items": ["<max 4 short items>"]}"""
@@ -355,8 +360,10 @@ class DailyBriefService:
         snapshot_service: Any,
         writer: BriefWriter | None = None,
         fallback_writer: BriefWriter | None = None,
+        events_provider: Any = None,
     ) -> None:
         self._snapshot_service = snapshot_service
+        self._events_provider = events_provider
         self._fallback = fallback_writer or RuleBasedBriefWriter()
         self._writer = writer or self._fallback
 
@@ -370,6 +377,11 @@ class DailyBriefService:
             timeframe=timeframe,
         )
         facts = extract_facts(snapshot)
+        if self._events_provider is not None:
+            try:
+                facts["upcoming_events"] = list(self._events_provider())[:3]
+            except Exception:
+                logger.warning("Economic calendar unavailable for brief")
 
         writer_name = self._writer.name
         fallback_reason: str | None = None
@@ -406,6 +418,7 @@ class DailyBriefService:
             "review_required": facts.get("review_required", False),
             "data_quality": facts.get("data_quality"),
             "unavailable_sections": facts["unavailable_sections"],
+            "upcoming_events": facts.get("upcoming_events", []),
             "writer": writer_name,
             "fallback_reason": fallback_reason,
             "disclaimer": BRIEF_DISCLAIMER,

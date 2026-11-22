@@ -102,6 +102,24 @@ MARKETS: dict[str, Market] = {
             "This is futures-market data, not the cash index."
         ),
     ),
+    "DXY": Market(
+        symbol="DXY",
+        name="US Dollar Index",
+        category="macro",
+        description=(
+            "ICE US Dollar Index. Configured Yahoo Finance ticker: DX-Y.NYB. "
+            "Used as a macro driver for metals and indices."
+        ),
+    ),
+    "US10Y": Market(
+        symbol="US10Y",
+        name="US 10-Year Yield",
+        category="macro",
+        description=(
+            "10-year US Treasury yield in percent. "
+            "Configured Yahoo Finance ticker: ^TNX."
+        ),
+    ),
 }
 
 SUPPORTED_SYMBOLS: tuple[str, ...] = tuple(MARKETS)

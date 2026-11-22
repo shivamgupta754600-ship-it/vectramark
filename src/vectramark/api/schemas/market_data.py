@@ -12,6 +12,8 @@ MarketSymbol = Literal[
     "NASDAQ100",
     "SP500",
     "DJIA",
+    "DXY",
+    "US10Y",
 ]
 
 MarketPeriod = Literal[

@@ -36,6 +36,7 @@ class DailyBriefResponse(BaseModel):
     review_required: bool
     data_quality: str | None = None
     unavailable_sections: list[str]
+    upcoming_events: list[dict] = Field(default_factory=list)
     writer: Literal["llm", "rule_based"]
     fallback_reason: str | None = None
     disclaimer: str = Field(min_length=1)

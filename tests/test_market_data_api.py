@@ -135,6 +135,8 @@ def test_supported_symbols_endpoint(client: TestClient) -> None:
         "NASDAQ100",
         "SP500",
         "DJIA",
+        "DXY",
+        "US10Y",
     }
 
 

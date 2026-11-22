@@ -56,10 +56,10 @@ def test_nas100_uses_the_cash_index_ticker():
     assert instrument.provider == "yahoo"
 
 
-def test_all_eight_instruments_are_configured():
+def test_all_ten_instruments_are_configured():
     instruments = list_provider_instruments()
 
-    assert len(instruments) == 8
+    assert len(instruments) == 10
     assert sum(item.instrument_type == "futures" for item in instruments) == 5
 
 

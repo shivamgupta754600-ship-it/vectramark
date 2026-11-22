@@ -110,6 +110,25 @@ PROVIDER_INSTRUMENTS: dict[str, ProviderInstrument] = {
             "This is not the cash index."
         ),
     ),
+    # Macro drivers.
+    "DXY": ProviderInstrument(
+        internal_symbol="DXY",
+        provider_symbol="DX-Y.NYB",
+        instrument_type="index",
+        description=(
+            "ICE US Dollar Index from Yahoo Finance using DX-Y.NYB. "
+            "Used as the dollar-strength driver for metals and indices."
+        ),
+    ),
+    "US10Y": ProviderInstrument(
+        internal_symbol="US10Y",
+        provider_symbol="^TNX",
+        instrument_type="index",
+        description=(
+            "CBOE 10-year US Treasury yield index from Yahoo Finance using ^TNX, "
+            "quoted in percent."
+        ),
+    ),
 }
 
 

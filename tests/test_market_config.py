@@ -6,9 +6,10 @@ FUTURES = ["GOLD_FUT", "SILVER_FUT", "NASDAQ100", "SP500", "DJIA"]
 SPOT = ["XAUUSD", "XAGUSD"]
 
 
-def test_eight_markets_are_configured():
-    assert len(MARKETS) == 8
-    assert len(list_markets()) == 8
+def test_ten_markets_are_configured():
+    assert len(MARKETS) == 10
+    assert len(list_markets()) == 10
+    assert {"DXY", "US10Y"} <= set(MARKETS)
 
 
 @pytest.mark.parametrize("symbol", FUTURES)

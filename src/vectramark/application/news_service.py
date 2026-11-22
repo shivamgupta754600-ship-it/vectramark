@@ -30,6 +30,14 @@ MARKET_NEWS_TERMS: dict[str, str] = {
         '("S&P 500 futures" OR "stock futures" OR "S&P 500") '
         "(Fed OR earnings OR inflation OR yields) when:3d"
     ),
+    "DXY": (
+        '("dollar index" OR DXY OR "US dollar") '
+        "(Fed OR inflation OR yields OR rates) when:3d"
+    ),
+    "US10Y": (
+        '("Treasury yields" OR "10-year yield" OR "bond yields") '
+        "(Fed OR inflation OR auction OR rates) when:3d"
+    ),
     "DJIA": (
         '("Dow futures" OR "Dow Jones" OR "stock futures") '
         "(Fed OR earnings OR economy OR yields) when:3d"

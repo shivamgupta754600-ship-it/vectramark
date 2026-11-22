@@ -20,6 +20,7 @@ from vectramark.application.market_data_quality_service import (
 from vectramark.application.market_data_service import (
     MarketDataService,
 )
+from vectramark.application.market_insights_service import MarketInsightsService
 from vectramark.application.market_research_snapshot_service import (
     MarketResearchSnapshotService,
 )
@@ -30,6 +31,9 @@ from vectramark.application.support_resistance_service import (
 )
 from vectramark.config.settings import get_settings
 from vectramark.domain.analytics.analytics_service import AnalyticsService
+from vectramark.infrastructure.calendar.forexfactory_calendar import (
+    ForexFactoryCalendar,
+)
 
 
 @lru_cache(maxsize=1)
@@ -57,6 +61,12 @@ def get_market_research_snapshot_service(
 
 
 @lru_cache(maxsize=1)
+def get_calendar() -> ForexFactoryCalendar:
+    """Return the shared, cached economic calendar."""
+    return ForexFactoryCalendar(cache_dir=get_settings().cache_dir)
+
+
+@lru_cache(maxsize=1)
 def get_brief_writer() -> BriefWriter | None:
     """Return the configured LLM brief writer, or None for rule-based briefs."""
     settings = get_settings()
@@ -72,9 +82,12 @@ def get_daily_brief_service(
     snapshot_service: MarketResearchSnapshotService = Depends(
         get_market_research_snapshot_service
     ),
+    market_data_service: MarketDataService = Depends(get_market_data_service),
 ) -> DailyBriefService:
     """Build the daily brief service on top of the research snapshot."""
+    insights = MarketInsightsService(market_data_service, calendar=get_calendar())
     return DailyBriefService(
         snapshot_service=snapshot_service,
         writer=get_brief_writer(),
+        events_provider=insights.upcoming_high_impact,
     )
