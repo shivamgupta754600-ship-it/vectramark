@@ -19,10 +19,13 @@ from vectramark.application.market_data_quality_service import (
     MarketDataQualityService,
 )
 from vectramark.application.market_data_service import MarketDataService
-from vectramark.core.exceptions import DataValidationError, MarketDataError
-from vectramark.data.market_config import get_market
+from vectramark.core.exceptions import (
+    DataValidationError,
+    MarketDataError,
+    ProviderNotConfiguredError,
+)
+from vectramark.data.market_config import SUPPORTED_SYMBOLS, get_market
 from vectramark.infrastructure.market_data.symbol_mapping import (
-    DATA_PROVIDER_NAME,
     get_provider_instrument,
 )
 
@@ -56,7 +59,7 @@ def build_instrument_metadata(symbol: str) -> MarketInstrumentMetadata:
         internal_symbol=market.symbol,
         name=market.name,
         instrument_type=provider_instrument.instrument_type,
-        provider_name=DATA_PROVIDER_NAME,
+        provider_name=provider_instrument.provider_name,
         provider_symbol=provider_instrument.provider_symbol,
         description=provider_instrument.description,
     )
@@ -108,6 +111,8 @@ def get_historical_market_data(
             status_code=404,
             detail="Unsupported market symbol.",
         ) from exc
+    except ProviderNotConfiguredError as exc:
+        raise HTTPException(status_code=503, detail=str(exc)) from exc
     except (MarketDataError, DataValidationError) as exc:
         _raise_market_data_http_error(normalized_symbol, exc)
 
@@ -174,6 +179,8 @@ def get_market_data_quality(
             status_code=404,
             detail="Unsupported market symbol.",
         ) from exc
+    except ProviderNotConfiguredError as exc:
+        raise HTTPException(status_code=503, detail=str(exc)) from exc
     except (MarketDataError, DataValidationError) as exc:
         _raise_market_data_http_error(normalized_symbol, exc)
 
@@ -192,10 +199,4 @@ def get_market_data_quality(
 )
 def get_supported_market_symbols() -> list[str]:
     """Return the internal symbols supported by VectraMark."""
-    return [
-        "XAUUSD",
-        "XAGUSD",
-        "NASDAQ100",
-        "SP500",
-        "DJIA",
-    ]
+    return list(SUPPORTED_SYMBOLS)

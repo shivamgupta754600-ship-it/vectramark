@@ -14,6 +14,7 @@ from vectramark.application.news_service import (
     is_quote_page,
 )
 from vectramark.core.exceptions import ResearchError
+from vectramark.data.market_config import list_markets
 from vectramark.infrastructure.news.rss_news_provider import (
     NewsArticle,
     RSSNewsProvider,
@@ -234,13 +235,12 @@ def test_news_endpoint_validates_query_parameters() -> None:
     assert response.status_code == 422
 
 
-def test_news_terms_target_futures_not_spot_quotes() -> None:
-    assert "XAU/USD" not in MARKET_NEWS_TERMS["XAUUSD"]
-    assert "XAG/USD" not in MARKET_NEWS_TERMS["XAGUSD"]
-    assert '"gold futures"' in MARKET_NEWS_TERMS["XAUUSD"]
-    assert '"silver futures"' in MARKET_NEWS_TERMS["XAGUSD"]
-    for query in MARKET_NEWS_TERMS.values():
+def test_every_market_has_news_terms_within_limit() -> None:
+    for market in list_markets():
+        query = MARKET_NEWS_TERMS[market.news_group]
         assert len(query) <= 300
+    assert '"spot gold"' in MARKET_NEWS_TERMS["GOLD"]
+    assert '"gold futures"' in MARKET_NEWS_TERMS["GOLD"]
 
 
 def test_quote_landing_pages_are_not_treated_as_news() -> None:

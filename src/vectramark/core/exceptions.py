@@ -10,6 +10,10 @@ class MarketDataError(VectraMarkError):
     """Raised when market data cannot be retrieved or processed."""
 
 
+class ProviderNotConfiguredError(MarketDataError):
+    """Raised when a market's data provider needs setup, such as an API key."""
+
+
 class DataValidationError(VectraMarkError):
     """Raised when market data fails validation."""
 

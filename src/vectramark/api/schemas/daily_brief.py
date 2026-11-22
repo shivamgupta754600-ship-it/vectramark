@@ -22,7 +22,7 @@ class DailyBriefResponse(BaseModel):
 
     symbol: MarketSymbol
     market_name: str
-    instrument_type: Literal["futures"]
+    instrument_type: Literal["spot", "futures", "index"]
     provider_symbol: str
     timeframe: Literal["daily", "weekly", "monthly", "yearly"]
     generated_at: datetime

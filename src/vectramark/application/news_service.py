@@ -10,20 +10,20 @@ from vectramark.infrastructure.news.rss_news_provider import (
     RSSNewsProvider,
 )
 
-# Queries target futures-market coverage and drivers rather than spot quotes.
-# "when:3d" asks the feed for recent coverage so freshness filtering has
-# enough material to work with.
+# Keyed by news group: spot and futures on the same underlying share coverage.
+# Queries target price drivers rather than quote pages. "when:3d" asks the
+# feed for recent coverage so freshness filtering has enough material.
 MARKET_NEWS_TERMS: dict[str, str] = {
-    "XAUUSD": (
-        '("gold futures" OR "gold prices" OR "COMEX gold" OR bullion) '
+    "GOLD": (
+        '("gold prices" OR "spot gold" OR "gold futures" OR bullion) '
         "(Fed OR inflation OR dollar OR yields OR rates) when:3d"
     ),
-    "XAGUSD": (
-        '("silver futures" OR "silver prices" OR "COMEX silver") '
+    "SILVER": (
+        '("silver prices" OR "spot silver" OR "silver futures") '
         '(Fed OR dollar OR inflation OR "industrial demand" OR gold) when:3d'
     ),
-    "NASDAQ100": (
-        '("Nasdaq futures" OR "Nasdaq 100" OR "Nasdaq-100" OR "tech stocks") '
+    "NASDAQ": (
+        '("Nasdaq 100" OR "Nasdaq-100" OR "Nasdaq futures" OR "tech stocks") '
         "(Fed OR earnings OR yields OR stocks) when:3d"
     ),
     "SP500": (
@@ -70,7 +70,7 @@ class NewsService:
         normalized_symbol = symbol.strip().upper()
 
         try:
-            get_market(normalized_symbol)
+            market = get_market(normalized_symbol)
         except (ValueError, KeyError) as exc:
             raise ValueError("Unsupported market symbol.") from exc
 
@@ -79,7 +79,7 @@ class NewsService:
         if not 1 <= freshness_hours <= 720:
             raise ValueError("Freshness must be between 1 and 720 hours.")
 
-        query = MARKET_NEWS_TERMS.get(normalized_symbol)
+        query = MARKET_NEWS_TERMS.get(market.news_group)
         if query is None:
             raise ValueError("No news search terms are configured for this market.")
 

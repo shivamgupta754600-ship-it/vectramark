@@ -1,8 +1,18 @@
 from dataclasses import dataclass
+from typing import Literal
 
 from vectramark.core.exceptions import MarketDataError
 
-DATA_PROVIDER_NAME = "Yahoo Finance via yfinance"
+InstrumentType = Literal["spot", "futures", "index"]
+ProviderKey = Literal["yahoo", "twelve_data"]
+
+PROVIDER_DISPLAY_NAMES: dict[str, str] = {
+    "yahoo": "Yahoo Finance via yfinance",
+    "twelve_data": "Twelve Data",
+}
+
+# Kept for callers that only deal with Yahoo-sourced instruments.
+DATA_PROVIDER_NAME = PROVIDER_DISPLAY_NAMES["yahoo"]
 
 
 @dataclass(frozen=True)
@@ -11,21 +21,58 @@ class ProviderInstrument:
 
     internal_symbol: str
     provider_symbol: str
-    instrument_type: str
+    instrument_type: InstrumentType
     description: str
+    provider: ProviderKey = "yahoo"
+
+    @property
+    def provider_name(self) -> str:
+        return PROVIDER_DISPLAY_NAMES[self.provider]
 
 
 PROVIDER_INSTRUMENTS: dict[str, ProviderInstrument] = {
+    # Spot precious metals (OTC, quoted in USD per troy ounce).
     "XAUUSD": ProviderInstrument(
         internal_symbol="XAUUSD",
+        provider_symbol="XAU/USD",
+        instrument_type="spot",
+        provider="twelve_data",
+        description=(
+            "Spot gold in US dollars per troy ounce from Twelve Data (XAU/USD). "
+            "This is not a futures contract."
+        ),
+    ),
+    "XAGUSD": ProviderInstrument(
+        internal_symbol="XAGUSD",
+        provider_symbol="XAG/USD",
+        instrument_type="spot",
+        provider="twelve_data",
+        description=(
+            "Spot silver in US dollars per troy ounce from Twelve Data (XAG/USD). "
+            "This is not a futures contract."
+        ),
+    ),
+    # Cash index.
+    "NAS100": ProviderInstrument(
+        internal_symbol="NAS100",
+        provider_symbol="^NDX",
+        instrument_type="index",
+        description=(
+            "Nasdaq-100 cash index from Yahoo Finance using ^NDX. "
+            "This is not the futures contract."
+        ),
+    ),
+    # Futures.
+    "GOLD_FUT": ProviderInstrument(
+        internal_symbol="GOLD_FUT",
         provider_symbol="GC=F",
         instrument_type="futures",
         description=(
             "Gold futures from Yahoo Finance using GC=F. This is not spot gold."
         ),
     ),
-    "XAGUSD": ProviderInstrument(
-        internal_symbol="XAGUSD",
+    "SILVER_FUT": ProviderInstrument(
+        internal_symbol="SILVER_FUT",
         provider_symbol="SI=F",
         instrument_type="futures",
         description=(

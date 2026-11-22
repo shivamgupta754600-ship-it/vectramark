@@ -6,6 +6,9 @@ from pydantic import BaseModel, Field
 MarketSymbol = Literal[
     "XAUUSD",
     "XAGUSD",
+    "NAS100",
+    "GOLD_FUT",
+    "SILVER_FUT",
     "NASDAQ100",
     "SP500",
     "DJIA",
@@ -60,7 +63,7 @@ class MarketInstrumentMetadata(BaseModel):
 
     internal_symbol: MarketSymbol
     name: str
-    instrument_type: Literal["futures"]
+    instrument_type: Literal["spot", "futures", "index"]
     provider_name: str
     provider_symbol: str
     description: str

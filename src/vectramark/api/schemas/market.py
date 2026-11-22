@@ -5,6 +5,9 @@ from pydantic import BaseModel, ConfigDict, Field
 MarketSymbol = Literal[
     "XAUUSD",
     "XAGUSD",
+    "NAS100",
+    "GOLD_FUT",
+    "SILVER_FUT",
     "NASDAQ100",
     "SP500",
     "DJIA",

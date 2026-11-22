@@ -6,7 +6,7 @@ from fastapi.testclient import TestClient
 
 from vectramark.api.dependencies import get_market_data_service
 from vectramark.api.main import app
-from vectramark.core.exceptions import MarketDataError
+from vectramark.core.exceptions import MarketDataError, ProviderNotConfiguredError
 
 
 class FakeMarketDataService:
@@ -29,6 +29,9 @@ class FakeMarketDataService:
 
         if symbol == "XAUUSD" and period == "5d":
             raise MarketDataError("Simulated provider failure.")
+
+        if symbol == "XAGUSD" and period == "1mo":
+            raise ProviderNotConfiguredError("XAGUSD needs TWELVE_DATA_API_KEY.")
 
         return pd.DataFrame(
             {
@@ -126,6 +129,9 @@ def test_supported_symbols_endpoint(client: TestClient) -> None:
     assert set(response.json()) == {
         "XAUUSD",
         "XAGUSD",
+        "NAS100",
+        "GOLD_FUT",
+        "SILVER_FUT",
         "NASDAQ100",
         "SP500",
         "DJIA",
@@ -204,3 +210,10 @@ def test_quality_endpoint_provider_failure_returns_502(
     )
 
     assert response.status_code == 502
+
+
+def test_missing_provider_key_returns_actionable_503(client: TestClient) -> None:
+    response = client.get("/api/v1/market-data/history/XAGUSD?period=1mo")
+
+    assert response.status_code == 503
+    assert "TWELVE_DATA_API_KEY" in response.json()["detail"]

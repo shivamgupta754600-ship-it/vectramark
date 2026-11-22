@@ -6,17 +6,10 @@ import pandas as pd
 
 from vectramark.config.settings import get_settings
 from vectramark.core.exceptions import MarketDataError
+from vectramark.data.market_config import SUPPORTED_SYMBOLS as MARKET_SYMBOLS
 from vectramark.domain.market_data.validator import MarketDataValidator
 
-SUPPORTED_SYMBOLS = frozenset(
-    {
-        "XAUUSD",
-        "XAGUSD",
-        "NASDAQ100",
-        "SP500",
-        "DJIA",
-    }
-)
+SUPPORTED_SYMBOLS = frozenset(MARKET_SYMBOLS)
 
 
 class LocalMarketStore:

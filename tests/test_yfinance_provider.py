@@ -30,7 +30,7 @@ def test_provider_calls_downloader_with_mapped_symbol() -> None:
         return sample_data()
 
     provider = YahooFinanceProvider(downloader=fake_downloader)
-    result = provider.get_historical_data("XAUUSD", "1y", "1d")
+    result = provider.get_historical_data("GOLD_FUT", "1y", "1d")
 
     assert captured["tickers"] == "GC=F"
     assert captured["period"] == "1y"

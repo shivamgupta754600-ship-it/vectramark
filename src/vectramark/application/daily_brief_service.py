@@ -2,7 +2,8 @@
 
 The brief is written by an LLM when one is configured, and by deterministic
 rules otherwise. Either way it is built only from the snapshot's facts, never
-gives trading instructions, and always states that the data is futures data.
+gives trading instructions, and always names the instrument type (spot,
+futures, or cash index) so the reader knows exactly what was analyzed.
 """
 
 import json
@@ -22,7 +23,7 @@ logger = logging.getLogger(__name__)
 
 BRIEF_DISCLAIMER = (
     "Research summary only, not financial advice or a recommendation to buy "
-    "or sell. Generated from futures-market data and public headlines that "
+    "or sell. Generated from market data and public headlines that "
     "may be delayed, incomplete, or wrong. Verify independently."
 )
 
@@ -260,12 +261,13 @@ class RuleBasedBriefWriter:
         }
 
 
-SYSTEM_PROMPT = """You write a short pre-market research brief for a futures \
-trader. Rules:
+SYSTEM_PROMPT = """You write a short pre-market research brief for a trader. \
+Rules:
 - Use ONLY the facts in the JSON you are given. Never invent prices, levels, \
 events, or numbers.
-- The instrument is a FUTURES contract (see provider_symbol), not spot or the \
-cash index. Refer to it as futures.
+- instrument_type says what was analyzed: "spot", "futures", or "index" (the \
+cash index). Name it correctly using market_name and provider_symbol, and never \
+describe spot or index data as futures or the other way round.
 - Describe; do not instruct. Never tell the reader to buy, sell, short, enter, \
 exit, or set stops or targets. No price predictions.
 - If review_required is true or data_quality is not "good", say so plainly.

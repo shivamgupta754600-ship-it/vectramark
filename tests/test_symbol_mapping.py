@@ -10,8 +10,8 @@ from vectramark.infrastructure.market_data.symbol_mapping import (
 @pytest.mark.parametrize(
     ("symbol", "provider_symbol"),
     [
-        ("XAUUSD", "GC=F"),
-        ("XAGUSD", "SI=F"),
+        ("GOLD_FUT", "GC=F"),
+        ("SILVER_FUT", "SI=F"),
         ("NASDAQ100", "NQ=F"),
         ("SP500", "ES=F"),
         ("DJIA", "YM=F"),
@@ -36,18 +36,35 @@ def test_unknown_symbol_is_rejected(symbol):
         get_provider_instrument(symbol)
 
 
-def test_all_five_instruments_are_configured():
+def test_spot_metals_use_twelve_data():
+    for symbol, ticker in (("XAUUSD", "XAU/USD"), ("XAGUSD", "XAG/USD")):
+        instrument = get_provider_instrument(symbol)
+
+        assert instrument.provider_symbol == ticker
+        assert instrument.instrument_type == "spot"
+        assert instrument.provider == "twelve_data"
+
+
+def test_nas100_uses_the_cash_index_ticker():
+    instrument = get_provider_instrument("NAS100")
+
+    assert instrument.provider_symbol == "^NDX"
+    assert instrument.instrument_type == "index"
+    assert instrument.provider == "yahoo"
+
+
+def test_all_eight_instruments_are_configured():
     instruments = list_provider_instruments()
 
-    assert len(instruments) == 5
-    assert all(item.instrument_type == "futures" for item in instruments)
+    assert len(instruments) == 8
+    assert sum(item.instrument_type == "futures" for item in instruments) == 5
 
 
-def test_cash_index_tickers_are_not_configured():
-    configured_tickers = {
-        instrument.provider_symbol for instrument in list_provider_instruments()
+def test_futures_never_point_at_spot_or_cash_tickers():
+    futures_tickers = {
+        instrument.provider_symbol
+        for instrument in list_provider_instruments()
+        if instrument.instrument_type == "futures"
     }
 
-    assert "^NDX" not in configured_tickers
-    assert "^GSPC" not in configured_tickers
-    assert "^DJI" not in configured_tickers
+    assert all(ticker.endswith("=F") for ticker in futures_tickers)

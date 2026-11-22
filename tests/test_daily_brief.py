@@ -35,7 +35,7 @@ def failed() -> dict[str, Any]:
     return {"status": "error", "generated_at": datetime.now(UTC), "data": None}
 
 
-def make_snapshot(symbol: str = "XAUUSD", **overrides: Any) -> dict[str, Any]:
+def make_snapshot(symbol: str = "GOLD_FUT", **overrides: Any) -> dict[str, Any]:
     snapshot = {
         "symbol": symbol,
         "timeframe": "daily",
@@ -118,6 +118,19 @@ def test_facts_identify_futures_instrument_not_spot() -> None:
     assert facts["market_name"] == "Gold Futures"
 
 
+@pytest.mark.parametrize(
+    ("symbol", "instrument_type", "provider_symbol"),
+    [("XAUUSD", "spot", "XAU/USD"), ("NAS100", "index", "^NDX")],
+)
+def test_facts_identify_spot_and_index(
+    symbol: str, instrument_type: str, provider_symbol: str
+) -> None:
+    facts = extract_facts(make_snapshot(symbol))
+
+    assert facts["instrument_type"] == instrument_type
+    assert facts["provider_symbol"] == provider_symbol
+
+
 def test_facts_order_levels_by_distance_from_price() -> None:
     facts = extract_facts(make_snapshot())
 
@@ -159,7 +172,7 @@ def test_facts_record_unavailable_sections() -> None:
 def test_rule_based_brief_when_no_llm_configured() -> None:
     service = DailyBriefService(FakeSnapshotService(make_snapshot()))
 
-    brief = service.create_brief("XAUUSD")
+    brief = service.create_brief("GOLD_FUT")
 
     assert brief["writer"] == "rule_based"
     assert "bearish" in brief["headline"]
@@ -179,7 +192,7 @@ def test_llm_brief_is_used_when_valid() -> None:
     )
     service = DailyBriefService(FakeSnapshotService(make_snapshot()), writer=writer)
 
-    brief = service.create_brief("XAUUSD", timeframe="weekly")
+    brief = service.create_brief("GOLD_FUT", timeframe="weekly")
 
     assert brief["writer"] == "llm"
     assert brief["headline"] == "Gold futures under pressure"
@@ -191,7 +204,7 @@ def test_llm_failure_falls_back_to_rule_based() -> None:
     writer = FakeWriter(TimeoutError("slow"))
     service = DailyBriefService(FakeSnapshotService(make_snapshot()), writer=writer)
 
-    brief = service.create_brief("XAUUSD")
+    brief = service.create_brief("GOLD_FUT")
 
     assert brief["writer"] == "rule_based"
     assert brief["fallback_reason"] == "TimeoutError"
@@ -207,7 +220,7 @@ def test_llm_trading_advice_is_rejected() -> None:
     )
     service = DailyBriefService(FakeSnapshotService(make_snapshot()), writer=writer)
 
-    brief = service.create_brief("XAUUSD")
+    brief = service.create_brief("GOLD_FUT")
 
     assert brief["writer"] == "rule_based"
     assert brief["fallback_reason"] == "ValueError"
@@ -219,7 +232,7 @@ def test_review_and_quality_warnings_surface_in_watch_items() -> None:
         news_safety=ok({"review_required": True, "flags": ["uncertain_news"]}),
         data_quality=ok({"status": "warning", "issues": [], "warnings": ["stale"]}),
     )
-    brief = DailyBriefService(FakeSnapshotService(snapshot)).create_brief("XAUUSD")
+    brief = DailyBriefService(FakeSnapshotService(snapshot)).create_brief("GOLD_FUT")
 
     assert brief["review_required"] is True
     joined = " ".join(brief["watch_items"])

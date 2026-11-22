@@ -10,8 +10,8 @@ from vectramark.infrastructure.market_data.symbol_mapping import (
 @pytest.mark.parametrize(
     ("symbol", "provider_symbol", "expected_name"),
     [
-        ("XAUUSD", "GC=F", "Gold Futures"),
-        ("XAGUSD", "SI=F", "Silver Futures"),
+        ("GOLD_FUT", "GC=F", "Gold Futures"),
+        ("SILVER_FUT", "SI=F", "Silver Futures"),
         ("NASDAQ100", "NQ=F", "Nasdaq-100 E-mini Futures"),
         ("SP500", "ES=F", "E-mini S&P 500 Futures"),
         ("DJIA", "YM=F", "E-mini Dow Futures"),
@@ -30,6 +30,25 @@ def test_instrument_metadata_matches_configured_futures(
     assert metadata.provider_name == DATA_PROVIDER_NAME
     assert metadata.name == expected_name
     assert "futures" in metadata.description.lower()
+
+
+@pytest.mark.parametrize(
+    ("symbol", "provider_symbol", "instrument_type", "provider_name"),
+    [
+        ("XAUUSD", "XAU/USD", "spot", "Twelve Data"),
+        ("XAGUSD", "XAG/USD", "spot", "Twelve Data"),
+        ("NAS100", "^NDX", "index", DATA_PROVIDER_NAME),
+    ],
+)
+def test_spot_and_index_metadata(
+    symbol: str, provider_symbol: str, instrument_type: str, provider_name: str
+) -> None:
+    metadata = build_instrument_metadata(symbol)
+
+    assert metadata.provider_symbol == provider_symbol
+    assert metadata.instrument_type == instrument_type
+    assert metadata.provider_name == provider_name
+    assert "futures" not in metadata.name.lower()
 
 
 def test_nasdaq_metadata_distinguishes_futures_from_cash_index() -> None:

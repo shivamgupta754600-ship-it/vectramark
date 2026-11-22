@@ -9,23 +9,61 @@ class Market:
     name: str
     category: str
     description: str
+    # Markets on the same underlying (spot gold and gold futures) share news.
+    news_group: str = ""
+
+    def __post_init__(self) -> None:
+        if not self.news_group:
+            object.__setattr__(self, "news_group", self.symbol)
 
 
 MARKETS: dict[str, Market] = {
     "XAUUSD": Market(
         symbol="XAUUSD",
+        name="Gold Spot",
+        category="precious_metal",
+        news_group="GOLD",
+        description=(
+            "Spot gold quoted in US dollars per troy ounce (XAU/USD). "
+            "This instrument is not a futures contract."
+        ),
+    ),
+    "XAGUSD": Market(
+        symbol="XAGUSD",
+        name="Silver Spot",
+        category="precious_metal",
+        news_group="SILVER",
+        description=(
+            "Spot silver quoted in US dollars per troy ounce (XAG/USD). "
+            "This instrument is not a futures contract."
+        ),
+    ),
+    "NAS100": Market(
+        symbol="NAS100",
+        name="Nasdaq-100 Index",
+        category="equity_index",
+        news_group="NASDAQ",
+        description=(
+            "Nasdaq-100 cash index. Configured Yahoo Finance ticker: ^NDX. "
+            "This is the index itself, not the futures contract."
+        ),
+    ),
+    "GOLD_FUT": Market(
+        symbol="GOLD_FUT",
         name="Gold Futures",
         category="precious_metal",
+        news_group="GOLD",
         description=(
             "Gold futures quoted in US dollars. "
             "Configured Yahoo Finance ticker: GC=F. "
             "This instrument is not spot gold."
         ),
     ),
-    "XAGUSD": Market(
-        symbol="XAGUSD",
+    "SILVER_FUT": Market(
+        symbol="SILVER_FUT",
         name="Silver Futures",
         category="precious_metal",
+        news_group="SILVER",
         description=(
             "Silver futures quoted in US dollars. "
             "Configured Yahoo Finance ticker: SI=F. "
@@ -36,6 +74,7 @@ MARKETS: dict[str, Market] = {
         symbol="NASDAQ100",
         name="Nasdaq-100 E-mini Futures",
         category="equity_index",
+        news_group="NASDAQ",
         description=(
             "E-mini Nasdaq-100 futures based on the Nasdaq-100 Index. "
             "Configured Yahoo Finance ticker: NQ=F. "
@@ -63,6 +102,8 @@ MARKETS: dict[str, Market] = {
         ),
     ),
 }
+
+SUPPORTED_SYMBOLS: tuple[str, ...] = tuple(MARKETS)
 
 
 def get_market(symbol: str) -> Market:

@@ -17,6 +17,8 @@ class Settings(BaseSettings):
     groq_api_key: str = ""
     groq_model: str = ""
 
+    twelve_data_api_key: str = ""
+
     langsmith_tracing: bool = False
     langsmith_api_key: str = ""
     langsmith_project: str = "vectramark-local"

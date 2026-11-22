@@ -2,6 +2,8 @@
 
 from dataclasses import dataclass
 
+from vectramark.data.market_config import MARKETS
+
 
 @dataclass(frozen=True)
 class NewsContext:
@@ -109,8 +111,9 @@ THEME_RULES: tuple[tuple[str, tuple[str, ...]], ...] = (
     ),
 )
 
+# Keyed by news group, so spot and futures on one underlying share context.
 MARKET_RELEVANCE: dict[str, dict[str, str]] = {
-    "XAUUSD": {
+    "GOLD": {
         "interest_rates": (
             "Interest-rate expectations can affect gold's opportunity cost."
         ),
@@ -124,7 +127,7 @@ MARKET_RELEVANCE: dict[str, dict[str, str]] = {
             "Geopolitical developments may affect demand for perceived safe havens."
         ),
     },
-    "XAGUSD": {
+    "SILVER": {
         "interest_rates": (
             "Rate expectations can influence the US dollar and precious metals."
         ),
@@ -144,7 +147,7 @@ MARKET_RELEVANCE: dict[str, dict[str, str]] = {
             "Geopolitical events may affect risk sentiment and metals markets."
         ),
     },
-    "NASDAQ100": {
+    "NASDAQ": {
         "interest_rates": (
             "Rate expectations can affect equity valuations, especially growth stocks."
         ),
@@ -225,7 +228,9 @@ def analyze_headline(
         "high" if len(evidence) >= 3 else ("medium" if len(evidence) >= 2 else "low")
     )
 
-    relevance = MARKET_RELEVANCE.get(normalized_symbol, {}).get(theme)
+    market = MARKETS.get(normalized_symbol)
+    news_group = market.news_group if market else normalized_symbol
+    relevance = MARKET_RELEVANCE.get(news_group, {}).get(theme)
     if relevance is None:
         relevance = (
             f"The headline matches the {theme.replace('_', ' ')} theme, "

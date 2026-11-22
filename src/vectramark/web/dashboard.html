@@ -67,7 +67,7 @@ footer { max-width: 1200px; margin: 0 auto; padding: 0 16px 32px; color: var(--m
 </head>
 <body>
 <header>
-  <h1>VectraMark<span>Futures research snapshot</span></h1>
+  <h1>VectraMark<span>Market research snapshot</span></h1>
   <div class="tabs" id="tabs"></div>
   <div class="ctrl">
     <select id="timeframe" aria-label="Timeframe">
@@ -115,8 +115,9 @@ footer { max-width: 1200px; margin: 0 auto; padding: 0 16px 32px; color: var(--m
 
 <script>
 const SYMBOLS = [
-  ["XAUUSD", "Gold"], ["XAGUSD", "Silver"], ["NASDAQ100", "Nasdaq-100"],
-  ["SP500", "S&P 500"], ["DJIA", "Dow"],
+  ["XAUUSD", "XAUUSD"], ["XAGUSD", "XAGUSD"], ["NAS100", "NAS100"],
+  ["GOLD_FUT", "Gold Fut"], ["SILVER_FUT", "Silver Fut"], ["NASDAQ100", "NQ Fut"],
+  ["SP500", "ES Fut"], ["DJIA", "YM Fut"],
 ];
 const API = "/api/v1";
 const $ = (id) => document.getElementById(id);
@@ -140,6 +141,10 @@ function renderTabs() {
 }
 
 function sectionError(sec) {
+  if (sec?.error_code === "ProviderNotConfiguredError") {
+    return `<span class="err">Spot data needs a free Twelve Data API key.</span>
+      <div class="muted">Add TWELVE_DATA_API_KEY to .env and restart the server.</div>`;
+  }
   return `<span class="err">Unavailable${sec?.error_code ? ` (${esc(sec.error_code)})` : ""}.</span>
     <div class="muted">${esc(sec?.message || "")}</div>`;
 }
@@ -220,8 +225,8 @@ function renderBrief(result) {
     ${missing.length ? `<p class="neutral">Missing sections: ${esc(missing.join(", "))}</p>` : ""}`;
 }
 
-function renderChart(candles, levelsSec) {
-  if (!candles?.length) return ($("chart").innerHTML = `<span class="err">Price history unavailable.</span>`);
+function renderChart(candles, levelsSec, histError) {
+  if (!candles?.length) return ($("chart").innerHTML = `<span class="err">${esc(histError || "Price history unavailable.")}</span>`);
   const W = 760, H = 300, P = { l: 8, r: 64, t: 10, b: 22 };
   const closes = candles.map((c) => c.close);
   const levels = levelsSec?.status === "ok" ? levelsSec.data.levels || [] : [];
@@ -256,7 +261,10 @@ function renderChart(candles, levelsSec) {
 
 async function getJSON(url) {
   const r = await fetch(url);
-  if (!r.ok) throw new Error(`${r.status}`);
+  if (!r.ok) {
+    const body = await r.json().catch(() => ({}));
+    throw new Error(typeof body.detail === "string" ? body.detail : `${r.status}`);
+  }
   return r.json();
 }
 
@@ -287,7 +295,8 @@ async function load() {
     $("disclaimer").textContent = s.disclaimer;
   }
   renderChart(hist.status === "fulfilled" ? hist.value.data : null,
-    snap.status === "fulfilled" ? snap.value.support_resistance : null);
+    snap.status === "fulfilled" ? snap.value.support_resistance : null,
+    hist.status === "rejected" ? hist.reason.message : null);
 }
 
 $("timeframe").onchange = load;

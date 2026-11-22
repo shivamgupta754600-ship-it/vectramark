@@ -12,19 +12,37 @@ The project focuses on building a modular, maintainable, and safety-aware founda
 
 ## Supported Markets
 
-VectraMark is configured for the following futures-market instruments:
+VectraMark supports spot, cash-index, and futures markets. Each internal ID maps to exactly one instrument type:
 
-| Market | Internal ID | Yahoo Finance Ticker | Instrument Type |
-|---|---|---|---|
-| Gold Futures | `XAUUSD` | `GC=F` | Futures |
-| Silver Futures | `XAGUSD` | `SI=F` | Futures |
-| Nasdaq-100 Futures | `NASDAQ100` | `NQ=F` | Futures |
-| S&P 500 Futures | `SP500` | `ES=F` | Futures |
-| Dow Futures | `DJIA` | `YM=F` | Futures |
+| Market | Internal ID | Provider Ticker | Instrument Type | Data Provider |
+|---|---|---|---|---|
+| Gold Spot | `XAUUSD` | `XAU/USD` | Spot | Twelve Data (free API key) |
+| Silver Spot | `XAGUSD` | `XAG/USD` | Spot | Twelve Data (free API key) |
+| Nasdaq-100 Index | `NAS100` | `^NDX` | Cash index | Yahoo Finance |
+| Gold Futures | `GOLD_FUT` | `GC=F` | Futures | Yahoo Finance |
+| Silver Futures | `SILVER_FUT` | `SI=F` | Futures | Yahoo Finance |
+| Nasdaq-100 E-mini Futures | `NASDAQ100` | `NQ=F` | Futures | Yahoo Finance |
+| E-mini S&P 500 Futures | `SP500` | `ES=F` | Futures | Yahoo Finance |
+| E-mini Dow Futures | `DJIA` | `YM=F` | Futures | Yahoo Finance |
 
-**Important instrument distinction:** The internal IDs are retained for API compatibility. They do not mean the application is using spot prices or cash-index values. The configured provider tickers identify futures instruments, and actual data availability and returned data must still be verified.
+**Instrument distinction:** `XAUUSD` and `XAGUSD` are spot prices, not futures. Gold and silver futures use `GOLD_FUT` and `SILVER_FUT`. `NAS100` is the Nasdaq-100 cash index, while `NASDAQ100` is the E-mini futures contract. Every API response includes `instrument_type` and `provider_symbol` so the instrument is never ambiguous.
 
-Futures prices can differ from the corresponding spot prices or cash-index values. Continuous futures series may also be affected by contract-roll methodology. Existing CSV files must not be assumed to contain futures data merely because their filenames use these internal IDs.
+Futures prices differ from spot and cash-index values, and continuous futures series (`=F`) jump when the front-month contract rolls. Spot metals have no exchange volume, so spot candles carry no volume.
+
+### Spot Data Setup
+
+Spot gold and silver history comes from [Twelve Data](https://twelvedata.com/pricing). The free plan is enough:
+
+1. Create a free account and copy your API key.
+2. Add it to `.env`:
+
+   ```bash
+   TWELVE_DATA_API_KEY=your_key_here
+   ```
+
+3. Restart the server.
+
+Without the key, `XAUUSD` and `XAGUSD` return HTTP 503 with setup instructions; every other market keeps working.
 
 ## Current Features
 
