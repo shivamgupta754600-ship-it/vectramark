@@ -93,6 +93,9 @@ export function Watchlist({ selected, onSelect, refreshKey }: WatchlistProps) {
                     type="button"
                     className={`watch-row ${market.symbol === selected ? "active" : ""}`}
                     onClick={() => onSelect(market.symbol)}
+                    aria-label={`${market.label} ${market.name}${
+                      ready ? `, ${price(quote.last, market.decimals)}, ${percent(quote.change)}` : ""
+                    }`}
                     aria-current={market.symbol === selected ? "true" : undefined}
                   >
                     <span className="watch-id">

@@ -166,6 +166,23 @@ async function get<T>(path: string, { fresh = false } = {}): Promise<T> {
   return promise;
 }
 
+/** Non-GET request that never shares results. */
+async function send<T>(method: "POST" | "PATCH" | "DELETE", path: string, body?: unknown): Promise<T> {
+  const response = await fetch(`${API}${path}`, {
+    method,
+    headers: body === undefined ? undefined : { "Content-Type": "application/json" },
+    body: body === undefined ? undefined : JSON.stringify(body),
+  });
+  if (!response.ok) {
+    const payload = await response.json().catch(() => ({}));
+    const detail = Array.isArray(payload.detail)
+      ? payload.detail.map((d: { loc?: unknown[]; msg?: string }) => `${(d.loc ?? []).slice(-1)}: ${d.msg}`).join("; ")
+      : payload.detail;
+    throw new ApiError(detail || `Request failed (${response.status})`, response.status);
+  }
+  return (response.status === 204 ? undefined : await response.json()) as T;
+}
+
 export const api = {
   history: (symbol: string, period = "1y", fresh = false) =>
     get<History>(`/market-data/history/${symbol}?period=${period}&interval=1d`, { fresh }),
@@ -173,7 +190,40 @@ export const api = {
     get<Snapshot>(`/analytics/snapshot/${symbol}?timeframe=${timeframe}`, { fresh }),
   brief: (symbol: string, timeframe: Timeframe, fresh = false) =>
     get<Brief>(`/analytics/brief/${symbol}?timeframe=${timeframe}`, { fresh }),
+  indicators: (symbol: string, fresh = false) =>
+    get<Indicators>(`/analytics/indicators/${symbol}?period=1y`, { fresh }),
+  confluence: (symbol: string, fresh = false) =>
+    get<Confluence>(`/analytics/confluence/${symbol}`, { fresh }),
+  macro: (symbol: string, fresh = false) => get<Macro>(`/analytics/macro/${symbol}`, { fresh }),
+  calendar: (fresh = false) => get<Calendar>(`/calendar?impact=High&impact=Medium`, { fresh }),
+  strategies: () => get<StrategyInfo[]>(`/strategies`),
+  backtest: (id: string, symbol: string, params: Record<string, string | number>) =>
+    get<BacktestResult>(
+      `/strategies/${id}/backtest/${symbol}?${new URLSearchParams(
+        Object.entries(params).map(([k, v]) => [k, String(v)]),
+      )}`,
+    ),
+  evalPresets: () => get<Record<string, { name: string; rules: EvalRules }>>(`/risk/prop-eval/presets`),
+  simulateEval: (body: { rules: EvalRules; trader: TraderProfile; simulations?: number; sample_paths?: number }) =>
+    send<PropEvalResponse>("POST", `/risk/prop-eval/simulate`, body),
+  journal: {
+    list: (marketType?: string) =>
+      fetchJson<JournalTrade[]>(`/journal/trades${marketType ? `?market_type=${marketType}` : ""}`),
+    stats: (marketType?: string) =>
+      fetchJson<JournalStats>(`/journal/stats${marketType ? `?market_type=${marketType}` : ""}`),
+    add: (trade: JournalTradeInput) => send<JournalTrade>("POST", `/journal/trades`, trade),
+    update: (id: number, changes: Partial<JournalTradeInput>) =>
+      send<JournalTrade>("PATCH", `/journal/trades/${id}`, changes),
+    remove: (id: number) => send<void>("DELETE", `/journal/trades/${id}`),
+  },
 };
+
+/** Uncached GET for data the user edits (the journal). */
+async function fetchJson<T>(path: string): Promise<T> {
+  const response = await fetch(`${API}${path}`);
+  if (!response.ok) throw new ApiError(`Request failed (${response.status})`, response.status);
+  return response.json() as Promise<T>;
+}
 
 /** The snapshot returns news either flat or as {article, context} pairs. */
 export function normalizeNews(data: unknown): NewsItem[] {
@@ -203,4 +253,242 @@ export function explainSectionError(code: string | null): string {
     default:
       return "This section is temporarily unavailable.";
   }
+}
+
+/* ---------- Market insights ---------- */
+
+export interface Point {
+  time: string;
+  value: number;
+}
+
+export interface Indicators {
+  symbol: string;
+  series: Record<string, Point[]>;
+  latest: Record<string, number | null>;
+}
+
+export interface ConfluenceRow {
+  timeframe: "daily" | "weekly" | "monthly";
+  bars: number;
+  bias: Bias;
+  score: number;
+  max_score: number;
+  latest_close: number;
+  explanation: string;
+}
+
+export interface Confluence {
+  symbol: string;
+  rows: ConfluenceRow[];
+  summary: string;
+}
+
+export interface MacroDriver {
+  symbol: string;
+  name: string;
+  last?: number;
+  change_5d_pct?: number | null;
+  correlation_30d?: number | null;
+  correlation_90d?: number | null;
+  error?: string;
+}
+
+export interface Basis {
+  date?: string;
+  spot_close?: number;
+  futures_close?: number;
+  basis?: number;
+  basis_pct?: number;
+  spot_symbol?: string;
+  futures_symbol?: string;
+  futures_ticker?: string;
+  note?: string;
+  error?: string;
+}
+
+export interface Macro {
+  symbol: string;
+  drivers: MacroDriver[];
+  basis: Basis | null;
+}
+
+export interface CalendarEvent {
+  title: string;
+  currency: string;
+  impact: "High" | "Medium" | "Low" | "Holiday";
+  time: string;
+  forecast: string | null;
+  previous: string | null;
+  status: "upcoming" | "past";
+  minutes_until: number;
+}
+
+export interface Calendar {
+  events: CalendarEvent[];
+  upcoming_count: number;
+  next_high_impact: CalendarEvent | null;
+  fetched_at: string;
+  source: string;
+  note: string | null;
+}
+
+/* ---------- Strategies ---------- */
+
+export interface StrategyInfo {
+  id: string;
+  name: string;
+  style: string;
+  summary: string;
+  rules: string[];
+  best_for: string;
+  risks: string;
+}
+
+export interface BacktestTrade {
+  side: "long" | "short";
+  entry_time: string;
+  entry_price: number;
+  exit_time: string;
+  exit_price: number;
+  stop_price: number;
+  target_price: number | null;
+  exit_reason: "stop" | "target" | "signal" | "end_of_data";
+  r_multiple: number;
+  pnl: number;
+  bars_held: number;
+}
+
+export interface BacktestMetrics {
+  trades: number;
+  win_rate_pct: number | null;
+  avg_win_r: number | null;
+  avg_loss_r: number | null;
+  expectancy_r: number | null;
+  profit_factor: number | null;
+  total_return_pct: number;
+  cagr_pct: number | null;
+  max_drawdown_pct: number;
+  sharpe: number | null;
+  best_trade_r: number | null;
+  worst_trade_r: number | null;
+  avg_bars_held: number | null;
+  trades_per_month: number | null;
+  max_consecutive_losses: number;
+  buy_and_hold_pct: number;
+  final_balance: number;
+}
+
+export interface BacktestResult {
+  strategy: { id: string; name: string };
+  symbol: string;
+  period: string;
+  candles: number;
+  metrics: BacktestMetrics;
+  equity_curve: { time: string; equity: number; drawdown_pct: number }[];
+  trades: BacktestTrade[];
+  disclaimer: string;
+}
+
+/* ---------- Risk & evaluation ---------- */
+
+export interface EvalRules {
+  account_size: number;
+  profit_target_pct: number;
+  max_daily_loss_pct: number;
+  max_drawdown_pct: number;
+  drawdown_type: "static" | "trailing";
+  min_trading_days: number;
+  max_trading_days: number;
+}
+
+export interface TraderProfile {
+  win_rate: number;
+  reward_risk: number;
+  risk_pct: number;
+  trades_per_day: number;
+  daily_stop_pct: number | null;
+}
+
+export interface EvalResult {
+  pass_rate: number;
+  fail_daily_loss_rate: number;
+  fail_drawdown_rate: number;
+  timeout_rate: number;
+  median_days_to_pass: number | null;
+  p25_days_to_pass: number | null;
+  p75_days_to_pass: number | null;
+  expectancy_r: number;
+  breakeven_win_rate: number;
+  trades_to_target_estimate: number | null;
+  simulations: number;
+  sample_paths: (number | null)[][];
+}
+
+export interface SweepRow {
+  risk_pct: number;
+  pass_rate: number;
+  fail_rate: number;
+  timeout_rate: number;
+  median_days_to_pass: number | null;
+}
+
+export interface PropEvalResponse {
+  result: EvalResult;
+  risk_sweep: SweepRow[];
+  recommended: SweepRow | null;
+  disclaimer: string;
+}
+
+/* ---------- Journal ---------- */
+
+export type MarketType = "spot" | "futures" | "index" | "forex" | "crypto" | "stock" | "other";
+
+export interface JournalTradeInput {
+  symbol: string;
+  market_type?: MarketType | null;
+  side: "long" | "short";
+  entry_time: string;
+  entry_price: number;
+  quantity: number;
+  point_value: number;
+  stop_price?: number | null;
+  exit_time?: string | null;
+  exit_price?: number | null;
+  fees?: number;
+  strategy?: string | null;
+  tags?: string[];
+  notes?: string | null;
+}
+
+export interface JournalTrade extends Omit<JournalTradeInput, "tags"> {
+  id: number;
+  market_type: MarketType;
+  tags: string[];
+  status: "open" | "closed";
+  pnl: number | null;
+  r_multiple: number | null;
+  risk_amount: number | null;
+  hold_hours: number | null;
+}
+
+export interface GroupStats {
+  trades: number;
+  open: number;
+  closed: number;
+  win_rate_pct: number | null;
+  net_pnl: number;
+  avg_win: number | null;
+  avg_loss: number | null;
+  profit_factor: number | null;
+  total_r: number | null;
+  avg_r: number | null;
+  best_trade: number | null;
+  worst_trade: number | null;
+}
+
+export interface JournalStats {
+  overall: GroupStats;
+  by: Record<"market_type" | "symbol" | "strategy" | "side", Record<string, GroupStats>>;
+  equity_curve: { time: string; pnl: number; r: number }[];
 }

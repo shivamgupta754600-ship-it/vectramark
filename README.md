@@ -24,6 +24,8 @@ VectraMark supports spot, cash-index, and futures markets. Each internal ID maps
 | Nasdaq-100 E-mini Futures | `NASDAQ100` | `NQ=F` | Futures | Yahoo Finance |
 | E-mini S&P 500 Futures | `SP500` | `ES=F` | Futures | Yahoo Finance |
 | E-mini Dow Futures | `DJIA` | `YM=F` | Futures | Yahoo Finance |
+| US Dollar Index | `DXY` | `DX-Y.NYB` | Index (macro driver) | Yahoo Finance |
+| US 10-Year Yield | `US10Y` | `^TNX` | Index (macro driver) | Yahoo Finance |
 
 **Instrument distinction:** `XAUUSD` and `XAGUSD` are spot prices, not futures. Gold and silver futures use `GOLD_FUT` and `SILVER_FUT`. `NAS100` is the Nasdaq-100 cash index, while `NASDAQ100` is the E-mini futures contract. Every API response includes `instrument_type` and `provider_symbol` so the instrument is never ambiguous.
 
@@ -92,6 +94,32 @@ Without the key, `XAUUSD` returns HTTP 503 with setup instructions; every other 
 - Candlestick chart (TradingView Lightweight Charts) with volume and support/resistance lines.
 - AI brief, technical bias meter, key levels, data-quality checks, and news context.
 - Responsive down to phone width, with dark and light themes.
+
+### 8. Market Insights
+
+- Chart indicators: EMA 20/50/200, Bollinger Bands, RSI 14, and MACD panels.
+- Multi-timeframe confluence: the bias rules run on daily, weekly, and monthly candles.
+- Macro drivers: 30/90-day correlation with the US Dollar Index and 10-year yield, plus the spot-vs-futures gap.
+- Economic calendar (Forex Factory weekly export, cached for an hour) with a warning banner before high-impact USD events; the AI brief mentions them too.
+
+### 9. Strategy Lab
+
+- Four rule-based strategies: EMA trend, 20-day breakout, RSI pullback, and Bollinger reversion.
+- Backtests fill at the next bar's open, use ATR stops, assume the stop hits first on ambiguous bars, fill gaps at the open, and charge costs.
+- Reports win rate, expectancy in R, profit factor, drawdown, Sharpe, and buy-and-hold comparison, with the equity curve and every trade.
+
+### 10. Risk Management and Prop Evaluation
+
+- Position-size calculator with contract specs for spot lots, CFDs, and standard and micro futures.
+- Losing-streak and break-even win-rate math for money management.
+- Monte Carlo simulator for funded-account challenges: profit target, daily loss limit, static or trailing drawdown, minimum and maximum days, and a personal daily stop.
+- Sweeps risk per trade to find the setting with the best pass probability and writes a plain-English game plan. Strategy Lab results can be imported directly.
+
+### 11. Trade Journal
+
+- Log trades with entry, stop, exit, size, fees, strategy, tags, and notes; P&L and R multiples are calculated automatically.
+- Filter and compare performance by market type (spot, futures, index, forex, crypto, stock), symbol, and strategy.
+- Stored locally in SQLite at `data/journal/journal.db` (git-ignored).
 
 ## Technology Stack
 
