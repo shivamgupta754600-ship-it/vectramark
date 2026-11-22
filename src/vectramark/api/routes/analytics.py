@@ -149,7 +149,7 @@ def get_historical_analytics(
     except (ValueError, KeyError) as exc:
         raise HTTPException(
             status_code=422,
-            detail=str(exc),
+            detail="Unable to calculate market analytics. Check the symbol and period.",
         ) from exc
 
     except Exception as exc:
@@ -246,7 +246,7 @@ def get_market_bias(
     except (ValueError, TypeError, KeyError) as exc:
         raise HTTPException(
             status_code=422,
-            detail=str(exc),
+            detail="Unable to calculate market bias. Check the symbol and try again.",
         ) from exc
 
     except Exception as exc:
@@ -345,7 +345,7 @@ def get_support_resistance(
     except (ValueError, TypeError, KeyError) as exc:
         raise HTTPException(
             status_code=422,
-            detail=str(exc),
+            detail="Unable to calculate support and resistance levels.",
         ) from exc
 
     except Exception as exc:
@@ -396,7 +396,10 @@ def get_market_news(
                 status_code=404,
                 detail="Unsupported market symbol.",
             ) from exc
-        raise HTTPException(status_code=422, detail=str(exc)) from exc
+        raise HTTPException(
+            status_code=422,
+            detail="Invalid request parameters.",
+        ) from exc
     except ResearchError as exc:
         logger.warning(
             "News retrieval failed for %s: %s",
@@ -479,7 +482,10 @@ def get_market_news_context(
                 status_code=404,
                 detail="Unsupported market symbol.",
             ) from exc
-        raise HTTPException(status_code=422, detail=str(exc)) from exc
+        raise HTTPException(
+            status_code=422,
+            detail="Invalid request parameters.",
+        ) from exc
     except ResearchError as exc:
         logger.warning(
             "News context retrieval failed for %s: %s",
@@ -579,7 +585,10 @@ def get_market_news_safety(
                 status_code=404,
                 detail="Unsupported market symbol.",
             ) from exc
-        raise HTTPException(status_code=422, detail=str(exc)) from exc
+        raise HTTPException(
+            status_code=422,
+            detail="Invalid request parameters.",
+        ) from exc
     except ResearchError as exc:
         logger.warning(
             "News safety assessment failed for %s: %s",

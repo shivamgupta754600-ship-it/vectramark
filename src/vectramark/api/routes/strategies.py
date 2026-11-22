@@ -64,7 +64,10 @@ def backtest_strategy(
     try:
         data = market_data_service.fetch_and_store(symbol, period=period, interval="1d")
     except (ProviderNotConfiguredError, ProviderUnavailableError) as exc:
-        raise HTTPException(status_code=503, detail=str(exc)) from exc
+        raise HTTPException(
+            status_code=503,
+            detail="Market data service is temporarily unavailable.",
+        ) from exc
     except MarketDataError as exc:
         raise HTTPException(
             status_code=502, detail="Market data is unavailable."

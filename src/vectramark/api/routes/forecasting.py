@@ -101,7 +101,7 @@ def get_forecast_history(
     except (ValueError, TypeError) as exc:
         raise HTTPException(
             status_code=422,
-            detail=str(exc),
+            detail="Invalid parameters or insufficient data for forecasting.",
         ) from exc
 
     except Exception as exc:

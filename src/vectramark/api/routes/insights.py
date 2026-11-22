@@ -31,7 +31,10 @@ def get_insights_service(
 
 def _raise(symbol: str, exc: Exception) -> None:
     if isinstance(exc, ProviderNotConfiguredError | ProviderUnavailableError):
-        raise HTTPException(status_code=503, detail=str(exc)) from exc
+        raise HTTPException(
+        status_code=503,
+        detail="Service temporarily unavailable. Please try again.",
+    ) from exc
     logger.warning("Insight request failed for %s: %s", symbol, type(exc).__name__)
     raise HTTPException(status_code=502, detail="Market data is unavailable.") from exc
 
@@ -84,4 +87,7 @@ def get_economic_calendar(
     try:
         return jsonable_encoder(service.calendar(currency, impact))
     except ResearchError as exc:
-        raise HTTPException(status_code=503, detail=str(exc)) from exc
+        raise HTTPException(
+        status_code=503,
+        detail="Service temporarily unavailable. Please try again.",
+    ) from exc

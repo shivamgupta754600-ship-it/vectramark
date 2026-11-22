@@ -2,9 +2,9 @@
 
 import logging
 from functools import lru_cache
-from typing import Literal
+from typing import Annotated, Literal
 
-from fastapi import APIRouter, Depends, HTTPException, Response
+from fastapi import APIRouter, Depends, HTTPException, Path, Response
 from fastapi.encoders import jsonable_encoder
 from pydantic import BaseModel, Field
 
@@ -22,6 +22,7 @@ from vectramark.core.exceptions import (
     ProviderUnavailableError,
     ResearchError,
 )
+from vectramark.core.row_guard import validate_row_id
 from vectramark.infrastructure.macro.cftc_cot import CftcCotClient
 from vectramark.infrastructure.macro.treasury_real_yields import TreasuryRealYields
 from vectramark.infrastructure.market_data.vol_index import VolIndexClient
@@ -126,9 +127,12 @@ def get_overview_brief(service: ProInsightsService = Depends(get_pro_service)) -
     return jsonable_encoder(result)
 
 
+AlertId = Annotated[int, Path(ge=1, le=2_147_483_647, description="Alert ID")]
+
+
 class AlertIn(BaseModel):
     symbol: MarketSymbol
-    price: float = Field(gt=0)
+    price: float = Field(gt=0, le=10_000_000)
     note: str | None = Field(None, max_length=200)
 
 
@@ -154,9 +158,16 @@ def create_alert(
 
 @router.delete("/alerts/{alert_id}", status_code=204, summary="Delete an alert")
 def delete_alert(
-    alert_id: int, service: AlertService = Depends(get_alert_service)
+    alert_id: AlertId,
+    service: AlertService = Depends(get_alert_service),
 ) -> Response:
-    if not service.delete(alert_id):
+    # RLS: validate ID bounds before hitting the DB.
+    try:
+        safe_id = validate_row_id(alert_id)
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+
+    if not service.delete(safe_id):
         raise HTTPException(status_code=404, detail="Alert not found.")
     return Response(status_code=204)
 

@@ -127,7 +127,7 @@ def get_historical_backtest(
     except (ValueError, TypeError, KeyError) as exc:
         raise HTTPException(
             status_code=422,
-            detail=str(exc),
+            detail="Invalid parameters or insufficient data for backtesting.",
         ) from exc
 
     except Exception as exc:
@@ -271,7 +271,7 @@ def compare_historical_models(
     except (ValueError, TypeError, KeyError) as exc:
         raise HTTPException(
             status_code=422,
-            detail=str(exc),
+            detail="Invalid parameters or insufficient data for backtesting.",
         ) from exc
 
     except Exception as exc:
